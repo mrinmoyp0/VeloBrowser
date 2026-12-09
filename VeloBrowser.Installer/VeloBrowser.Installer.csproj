@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>VeloBrowserSetup</AssemblyName>
+    <ApplicationIcon>..\VeloBrowser\Assets\VeloBrowser.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>1.0.0</Version>
+    <Product>VeloBrowser Setup</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\VeloBrowser\Assets\VeloBrowser.ico" Link="Assets\VeloBrowser.ico" />
+    <Resource Include="..\VeloBrowser\Assets\VeloBrowserLogo.png" Link="Assets\VeloBrowserLogo.png" />
+    <EmbeddedResource Include="$(PayloadZipPath)" Condition="'$(PayloadZipPath)' != '' and Exists('$(PayloadZipPath)')" LogicalName="VeloBrowserPayload.zip" />
+    <EmbeddedResource Include="Payload\VeloBrowserPayload.zip" Condition="'$(PayloadZipPath)' == '' and Exists('Payload\VeloBrowserPayload.zip')" LogicalName="VeloBrowserPayload.zip" />
+  </ItemGroup>
+
+</Project>

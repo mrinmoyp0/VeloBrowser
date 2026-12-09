@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="VeloBrowser.Tests/VeloBrowser.Tests.csproj" />
+  <Project Path="VeloBrowser/VeloBrowser.csproj" />
+</Solution>

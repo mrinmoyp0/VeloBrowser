@@ -1,0 +1,14 @@
+# .NET / Visual Studio build artifacts
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+*.suo
+*.log
+
+# Compiled installer executables & staging payloads (distributed via GitHub Releases)
+installer/*.exe
+VeloBrowser.Installer/Payload/*.zip
+obj_publish_*/
+obj_installer_*/

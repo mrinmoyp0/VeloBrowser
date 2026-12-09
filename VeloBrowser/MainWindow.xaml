@@ -1,0 +1,687 @@
+﻿<Window x:Class="VeloBrowser.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="VeloBrowser"
+        Icon="pack://application:,,,/Assets/VeloBrowser.ico"
+        Height="780"
+        Width="1260"
+        MinWidth="760"
+        MinHeight="500"
+        Background="{DynamicResource StudioSurfaceBrush}"
+        WindowStyle="None"
+        WindowStartupLocation="CenterScreen">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42"
+                      CornerRadius="0"
+                      GlassFrameThickness="1"
+                      ResizeBorderThickness="6"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP CHROME: EDITORIAL STUDIO GRADIENT HEADER + TAB STRIP + OMNIBOX -->
+        <Border x:Name="TopChromeBorder"
+                Grid.Row="0"
+                Background="{DynamicResource StudioHeaderBrush}"
+                BorderBrush="{DynamicResource StudioBorderBrush}"
+                BorderThickness="0,0,0,1">
+            <StackPanel>
+                <!-- TAB BAR ROW -->
+                <Grid Height="42" Margin="10,4,6,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Bracketed Studio Brand / Incognito Indicator -->
+                    <Border Grid.Column="0"
+                            x:Name="BrandBadge"
+                            Background="{DynamicResource StudioCardBrush}"
+                            BorderBrush="{DynamicResource StudioBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="7,4,9,4"
+                            Margin="0,5,8,5"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Image Source="pack://application:,,,/Assets/VeloBrowserLogo.png"
+                                   Width="15"
+                                   Height="15"
+                                   Margin="0,0,6,0"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <TextBlock x:Name="BrandBadgeText"
+                                       Text="[ VELO ]"
+                                       Foreground="{DynamicResource StudioTextBrush}"
+                                       FontWeight="Bold"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Scrollable Sharp-Edged Editorial Tabs Strip -->
+                    <ScrollViewer Grid.Column="1"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Disabled"
+                                  WindowChrome.IsHitTestVisibleInChrome="True">
+                        <ItemsControl x:Name="TabsItemsControl">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="TabPill"
+                                            Margin="0,4,4,2"
+                                            CornerRadius="2"
+                                            Cursor="Hand"
+                                            MaxWidth="215"
+                                            MinWidth="120"
+                                            Background="{DynamicResource StudioTabInactiveBrush}"
+                                            BorderBrush="{DynamicResource StudioBorderBrush}"
+                                            BorderThickness="1"
+                                            MouseLeftButtonUp="TabPill_MouseLeftButtonUp"
+                                            MouseDown="TabPill_MiddleClick">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="2.5"/>
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
+
+                                            <!-- Vivid Gradient Active Strip -->
+                                            <Border x:Name="TabActiveBar"
+                                                    Grid.Row="0"
+                                                    Background="Transparent"/>
+
+                                            <Grid Grid.Row="1" Margin="9,4,7,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <Grid Grid.Column="0" Width="13" Height="13" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                    <Rectangle Width="6" Height="6" Fill="{DynamicResource StudioAccentBrush}"/>
+                                                    <Image Source="{Binding Favicon}" Width="13" Height="13" Stretch="UniformToFill"/>
+                                                </Grid>
+
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding Title}"
+                                                           Foreground="{DynamicResource StudioTextBrush}"
+                                                           FontSize="11.5"
+                                                           FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center"/>
+
+                                                <Button x:Name="TabGlyphBtn"
+                                                        Grid.Column="2"
+                                                        Content="{Binding StatusGlyph}"
+                                                        Tag="{Binding}"
+                                                        Click="TabStatusGlyph_Click"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Foreground="{DynamicResource StudioMutedTextBrush}"
+                                                        FontSize="10.5"
+                                                        Padding="3,0"
+                                                        Margin="4,0,0,0"
+                                                        Cursor="Hand"
+                                                        Focusable="False"
+                                                        VerticalAlignment="Center"/>
+
+                                                <Button Grid.Column="3"
+                                                        Content="✕"
+                                                        Tag="{Binding}"
+                                                        Click="CloseTabButton_Click"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Foreground="{DynamicResource StudioMutedTextBrush}"
+                                                        FontSize="10"
+                                                        Padding="4,1"
+                                                        Margin="3,0,0,0"
+                                                        Cursor="Hand"
+                                                        Focusable="False"
+                                                        VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter TargetName="TabPill" Property="Background" Value="{DynamicResource StudioTabActiveBrush}"/>
+                                            <Setter TargetName="TabPill" Property="BorderBrush" Value="{DynamicResource StudioTextBrush}"/>
+                                            <Setter TargetName="TabActiveBar" Property="Background" Value="{DynamicResource StudioAccentGradientBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsIncognito}" Value="True">
+                                            <Setter TargetName="TabPill" Property="BorderBrush" Value="#F24E1E"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsSuspended}" Value="True">
+                                            <Setter TargetName="TabPill" Property="Opacity" Value="0.62"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding StatusGlyph}" Value="">
+                                            <Setter TargetName="TabGlyphBtn" Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- New Tab + New Incognito Tab -->
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                Margin="6,0,10,0"
+                                VerticalAlignment="Center"
+                                WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource ChromeIconButton}"
+                                Content="[ + ]"
+                                ToolTip="New Tab (Ctrl+T)"
+                                Height="28"
+                                Padding="8,2"
+                                Click="NewTabButton_Click"/>
+                        <Button Style="{StaticResource ChromeIconButton}"
+                                Content="[ 🕵 ]"
+                                ToolTip="New Incognito Tab (Ctrl+Shift+I)"
+                                Height="28"
+                                Padding="8,2"
+                                Margin="4,0,0,0"
+                                Click="NewIncognitoTabButton_Click"/>
+                    </StackPanel>
+
+                    <!-- Window Caption Buttons -->
+                    <StackPanel Grid.Column="3"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource WindowCaptionButton}" Content="—" Click="MinimizeButton_Click"/>
+                        <Button x:Name="MaxRestoreButton" Style="{StaticResource WindowCaptionButton}" Content="□" Click="MaxRestoreButton_Click"/>
+                        <Button Style="{StaticResource WindowCloseButton}" Content="✕" Click="CloseWindowButton_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- TOOLBAR & OMNIBOX ROW -->
+                <Grid Margin="10,4,10,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Navigation Buttons -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,8,0">
+                        <Button x:Name="BackButton" Style="{StaticResource ChromeIconButton}" Content="←" Width="32" Height="34" ToolTip="Back (Alt+Left)" Click="BackButton_Click"/>
+                        <Button x:Name="ForwardButton" Style="{StaticResource ChromeIconButton}" Content="→" Width="32" Height="34" Margin="4,0,0,0" ToolTip="Forward (Alt+Right)" Click="ForwardButton_Click"/>
+                        <Button x:Name="ReloadStopButton" Style="{StaticResource ChromeIconButton}" Content="↻" Width="32" Height="34" Margin="4,0,0,0" ToolTip="Reload / Stop (F5)" Click="ReloadStopButton_Click"/>
+                        <Button Style="{StaticResource ChromeIconButton}" Content="⌂" Width="32" Height="34" Margin="4,0,0,0" ToolTip="Home / Start Page" Click="HomeButton_Click"/>
+                    </StackPanel>
+
+                    <!-- Architectural Omnibox -->
+                    <Border Grid.Column="1"
+                            Background="{DynamicResource StudioOmniboxBrush}"
+                            BorderBrush="{DynamicResource StudioBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Height="34"
+                            Padding="4,2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Search Engine Switcher Pill -->
+                            <Button x:Name="SearchEngineButton"
+                                    Grid.Column="0"
+                                    Click="SearchEngineButton_Click"
+                                    Background="{DynamicResource StudioButtonBgBrush}"
+                                    Foreground="{DynamicResource StudioTextBrush}"
+                                    BorderBrush="{DynamicResource StudioBorderBrush}"
+                                    BorderThickness="1"
+                                    Padding="8,3"
+                                    Margin="1,2,6,2"
+                                    Cursor="Hand"
+                                    Focusable="False"
+                                    ToolTip="Switch Search Engine">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="2"
+                                                Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="SearchEngineBadgeText" Text="DDG" FontWeight="Bold" FontSize="11"/>
+                                    <TextBlock Text=" ▾" FontSize="10" Foreground="{DynamicResource StudioMutedTextBrush}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- URL / Search TextBox -->
+                            <TextBox x:Name="AddressTextBox"
+                                     Grid.Column="1"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Foreground="{DynamicResource StudioTextBrush}"
+                                     CaretBrush="{DynamicResource StudioAccentBrush}"
+                                     FontSize="12.5"
+                                     VerticalContentAlignment="Center"
+                                     GotKeyboardFocus="AddressTextBox_GotKeyboardFocus"
+                                     PreviewMouseLeftButtonDown="AddressTextBox_PreviewMouseLeftButtonDown"
+                                     KeyDown="AddressTextBox_KeyDown"/>
+
+                            <!-- AdBlock Shield -->
+                            <Button x:Name="AdBlockButton"
+                                    Grid.Column="2"
+                                    Click="AdBlockButton_Click"
+                                    Background="#1F1D9E4A"
+                                    BorderBrush="#1D9E4A"
+                                    BorderThickness="1"
+                                    Foreground="#15803D"
+                                    Margin="4,2"
+                                    Padding="8,3"
+                                    Cursor="Hand"
+                                    Focusable="False"
+                                    ToolTip="Ad &amp; Tracker Shield">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <TextBlock x:Name="AdBlockStatusText" Text="🛡 0" FontSize="11" FontWeight="Bold"/>
+                            </Button>
+
+                            <!-- DNS & Eco RAM Badge -->
+                            <Button x:Name="DnsEcoButton"
+                                    Grid.Column="3"
+                                    Click="DnsEcoButton_Click"
+                                    Background="{DynamicResource StudioButtonBgBrush}"
+                                    BorderBrush="{DynamicResource StudioBorderBrush}"
+                                    BorderThickness="1"
+                                    Foreground="{DynamicResource StudioMutedTextBrush}"
+                                    Margin="2,2,1,2"
+                                    Padding="8,3"
+                                    Cursor="Hand"
+                                    Focusable="False"
+                                    ToolTip="DNS &amp; Resource Usage (Click to configure)">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <TextBlock x:Name="DnsEcoStatusText" Text="DNS: SYSTEM" FontSize="10.5" FontWeight="SemiBold"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Right Action Buttons -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
+                        <Button x:Name="DownloadsButton"
+                                Style="{StaticResource ChromeIconButton}"
+                                Height="34"
+                                Padding="10,4"
+                                ToolTip="Downloads (Ctrl+J)"
+                                Click="DownloadsButton_Click">
+                            <TextBlock x:Name="DownloadsButtonText" Text="[ ⬇ ]"/>
+                        </Button>
+                        <Button Style="{StaticResource ChromeIconButton}"
+                                Height="34"
+                                Margin="4,0,0,0"
+                                Padding="10,4"
+                                Content="[ 🕵 WIN ]"
+                                ToolTip="New Incognito Window (Ctrl+Shift+N)"
+                                Click="NewIncognitoWindowButton_Click"/>
+                        <Button x:Name="SettingsButton"
+                                Style="{StaticResource ChromeIconButton}"
+                                Height="34"
+                                Margin="4,0,0,0"
+                                Padding="10,4"
+                                Content="[ ⚙ ]"
+                                ToolTip="Settings (DNS, AdBlock, Eco, Themes)"
+                                Click="SettingsButton_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Thin Gradient Loading Progress Strip -->
+                <ProgressBar x:Name="LoadProgressBar"
+                             Height="2"
+                             IsIndeterminate="True"
+                             Background="Transparent"
+                             Foreground="{DynamicResource StudioAccentBrush}"
+                             BorderThickness="0"
+                             Visibility="Collapsed"/>
+
+                <!-- Non-intrusive Blocked Redirect / Popup Notice Strip -->
+                <Border x:Name="RedirectNoticeBar"
+                        Visibility="Collapsed"
+                        Background="{DynamicResource StudioCardBrush}"
+                        BorderBrush="{DynamicResource StudioAccentBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="12,5">
+                    <DockPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button x:Name="AllowRedirectOnceButton"
+                                    Style="{StaticResource ChromeIconButton}"
+                                    Content="[ ALLOW ONCE ]"
+                                    FontSize="10.5"
+                                    Padding="8,2"
+                                    Margin="0,0,6,0"
+                                    Click="AllowRedirectOnce_Click"/>
+                            <Button Style="{StaticResource ChromeIconButton}"
+                                    Content="✕"
+                                    FontSize="10"
+                                    Padding="6,2"
+                                    Click="DismissRedirectNotice_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="RedirectNoticeText"
+                                   Text="🛡 Blocked suspicious redirect"
+                                   Foreground="{DynamicResource StudioTextBrush}"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- BODY: WEBVIEW HOST + DOCKED SIDE DRAWER -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="SidePanelColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid x:Name="WebViewHostGrid" Grid.Column="0" Background="{DynamicResource StudioSurfaceBrush}"/>
+
+            <!-- DOCKED SIDE DRAWER (Studio Gradient + Sharp Editorial Grid) -->
+            <Border x:Name="SideDrawerBorder"
+                    Grid.Column="1"
+                    Background="{DynamicResource StudioDrawerBrush}"
+                    BorderBrush="{DynamicResource StudioBorderBrush}"
+                    BorderThickness="1,0,0,0">
+                <Grid>
+                    <!-- DOWNLOADS PANEL -->
+                    <Grid x:Name="DownloadsPanel" Visibility="Collapsed" Margin="14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                            <TextBlock Text="[ DOWNLOADS ]" Foreground="{DynamicResource StudioTextBrush}" FontSize="13.5" FontWeight="Bold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource ChromeIconButton}" Content="CLEAR" FontSize="10.5" Click="ClearCompletedDownloads_Click" Margin="0,0,6,0"/>
+                                <Button Style="{StaticResource ChromeIconButton}" Content="✕" FontSize="11" Click="CloseSidePanel_Click"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock x:Name="NoDownloadsHint"
+                                           Text="No downloads yet in this session."
+                                           Foreground="{DynamicResource StudioMutedTextBrush}"
+                                           FontSize="12"
+                                           Margin="0,12,0,0"/>
+                                <ItemsControl x:Name="DownloadsItemsControl">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource StudioCardBrush}"
+                                                    BorderBrush="{DynamicResource StudioBorderBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="2"
+                                                    Padding="11"
+                                                    Margin="0,0,0,8">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <TextBlock Text="{Binding FileName}" Foreground="{DynamicResource StudioTextBrush}" FontWeight="Bold" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
+                                                        <TextBlock Text="🕵" Foreground="#F24E1E" Visibility="{Binding IsIncognito, Converter={StaticResource BoolToVis}}" HorizontalAlignment="Right"/>
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding ProgressSummary}" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" Margin="0,3,0,6"/>
+                                                    <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="4" Foreground="{DynamicResource StudioAccentBrush}" Background="{DynamicResource StudioButtonBgBrush}" BorderThickness="0" Margin="0,0,0,6"/>
+                                                    <DockPanel>
+                                                        <TextBlock Text="{Binding StateText}" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                            <Button Content="Pause" Tag="{Binding}" Click="PauseDownload_Click" Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
+                                                            <Button Content="Resume" Tag="{Binding}" Click="ResumeDownload_Click" Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
+                                                            <Button Content="Cancel" Tag="{Binding}" Click="CancelDownload_Click" Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
+                                                            <Button Content="Open" Tag="{Binding}" Click="OpenDownloadFile_Click" Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
+                                                            <Button Content="Folder" Tag="{Binding}" Click="OpenDownloadFolder_Click" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <TextBlock x:Name="DownloadFolderFooter" Grid.Row="2" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
+                    </Grid>
+
+                    <!-- SETTINGS PANEL -->
+                    <Grid x:Name="SettingsPanel" Visibility="Collapsed" Margin="14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                            <TextBlock Text="[ STUDIO SETTINGS ]" Foreground="{DynamicResource StudioTextBrush}" FontSize="13.5" FontWeight="Bold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource ChromeIconButton}" Content="✕" FontSize="11" HorizontalAlignment="Right" Click="CloseSidePanel_Click"/>
+                        </DockPanel>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="0,0,4,12">
+
+                                <!-- SECTION 1: ECO & RESOURCES -->
+                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="[ 01 / LOW-RESOURCE ECO ENGINE ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                                        <TextBlock x:Name="RamDetailText" Text="Measuring memory..." Foreground="{DynamicResource StudioTextBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                        <CheckBox x:Name="EcoModeCheckBox" Content="Enable Eco Mode (low background RAM)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                        <TextBlock Text="Sleep inactive tabs after:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="SleepTimeoutCombo" Style="{StaticResource StudioComboBox}" SelectionChanged="SleepTimeoutCombo_SelectionChanged" Margin="0,0,0,8">
+                                            <ComboBoxItem Content="15 seconds (Ultra Low RAM)" Tag="15"/>
+                                            <ComboBoxItem Content="30 seconds" Tag="30"/>
+                                            <ComboBoxItem Content="60 seconds (Balanced)" Tag="60"/>
+                                            <ComboBoxItem Content="3 minutes" Tag="180"/>
+                                            <ComboBoxItem Content="Never" Tag="0"/>
+                                        </ComboBox>
+                                        <Button Style="{StaticResource ChromeIconButton}" Content="Sleep Idle Tabs &amp; Trim Now" Click="SleepNowButton_Click" Margin="0,0,0,6"/>
+                                        <Button Style="{StaticResource ChromeIconButton}" Content="Deep-Unload Background Normal Tabs (0 MB)" Click="UnloadBackgroundTabsButton_Click"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- SECTION 2: CUSTOM DNS (DoH) -->
+                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="[ 02 / CUSTOM DNS (DoH) ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                                        <TextBlock Text="DNS Mode:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="DnsModeCombo" Style="{StaticResource StudioComboBox}" SelectionChanged="DnsConfigUi_Changed" Margin="0,0,0,8">
+                                            <ComboBoxItem Content="System Default (OS DNS)" Tag="System"/>
+                                            <ComboBoxItem Content="Secure DoH (Strict)" Tag="SecureDoH"/>
+                                            <ComboBoxItem Content="Automatic DoH (Fallback allowed)" Tag="AutomaticDoH"/>
+                                        </ComboBox>
+
+                                        <TextBlock Text="DNS Provider:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="DnsProviderCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="DnsConfigUi_Changed" Margin="0,0,0,8"/>
+
+                                        <TextBlock Text="Custom DoH URL or known IP (e.g. 1.1.1.1 / https://...):" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="CustomDnsTextBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,8"/>
+
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Style="{StaticResource ChromeIconButton}" Content="Test DNS" Click="TestDnsButton_Click"/>
+                                            <Button Grid.Column="2" Style="{StaticResource PrimaryGradientButton}" Content="Apply &amp; Relaunch" Click="ApplyDnsButton_Click"/>
+                                        </Grid>
+                                        <TextBlock x:Name="DnsProbeStatusText" Text="Changing DNS flags relaunches the WebView2 host while preserving open tabs." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- SECTION 3: SEARCH ENGINES -->
+                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="[ 03 / SEARCH ENGINES ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                                        <TextBlock Text="Default Search Engine:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="SearchEngineSettingsCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="SearchEngineSettingsCombo_SelectionChanged" Margin="0,0,0,10"/>
+
+                                        <TextBlock Text="Add Custom Engine (use {query} or %s):" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="CustomEngineNameBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,6" ToolTip="Engine Name (e.g. Kagi)"/>
+                                        <TextBox x:Name="CustomEngineUrlBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,6" ToolTip="https://kagi.com/search?q={query}"/>
+                                        <Button Style="{StaticResource ChromeIconButton}" Content="Add Custom Search Engine" Click="AddCustomEngineButton_Click"/>
+                                        <TextBlock x:Name="CustomEngineHintText" Text="Tip: Prefix omnibox queries with @g, @ddg, @br, @sp, @b, @qw." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- SECTION 4: AD BLOCKER -->
+                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="[ 04 / AD &amp; TRACKER BLOCKER ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                                        <CheckBox x:Name="AdBlockEnabledCheckBox" Content="Enable Network Ad &amp; Tracker Blocking" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,6" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                        <CheckBox x:Name="CosmeticAdBlockCheckBox" Content="Hide ads &amp; In-Page Push popups (Shadow DOM)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,6" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                        <CheckBox x:Name="AutoUpdateFiltersCheckBox" Content="Auto-sync community blocklists (weekly)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                        <TextBlock x:Name="AdBlockRuleCountText" Text="Rules loaded: 0" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" Margin="0,0,0,8"/>
+                                        <Button x:Name="SyncFiltersButton" Style="{StaticResource PrimaryGradientButton}" Content="Update Filter Lists (HaGeZi + Peter Lowe)" Click="SyncCommunityFiltersButton_Click" Margin="0,0,0,6"/>
+                                        <TextBlock x:Name="FilterSyncStatusText" Text="Community lists block rotating burner push/ad domains." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Style="{StaticResource ChromeIconButton}" Content="Edit Rules File" Click="EditCustomRulesButton_Click"/>
+                                            <Button Grid.Column="2" Style="{StaticResource ChromeIconButton}" Content="Reload Rules" Click="ReloadCustomRulesButton_Click"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- SECTION 5: THEME, DOWNLOADS & SESSION -->
+                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12">
+                                    <StackPanel>
+                                        <TextBlock Text="[ 05 / THEME, DOWNLOADS &amp; SESSION ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                                        <TextBlock Text="Editorial Gradient Theme:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                        <ComboBox x:Name="ThemeCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="ThemeCombo_SelectionChanged" Margin="0,0,0,10"/>
+
+                                        <TextBlock Text="Download Folder:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="6"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="DownloadFolderTextBox" Grid.Column="0" Style="{StaticResource StudioTextBox}" IsReadOnly="True"/>
+                                            <Button Grid.Column="2" Style="{StaticResource ChromeIconButton}" Content="Browse" Click="BrowseDownloadFolder_Click"/>
+                                        </Grid>
+                                        <CheckBox x:Name="PromptDownloadCheckBox" Content="Ask where to save each download" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,6" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                        <CheckBox x:Name="RestoreTabsCheckBox" Content="Restore normal tabs on startup" Foreground="{DynamicResource StudioTextBrush}" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- FLOATING WPF POPUPS (Own HWND — never clipped by WebView2!) -->
+        <Popup x:Name="SearchEnginePopup"
+               PlacementTarget="{Binding ElementName=SearchEngineButton}"
+               Placement="Bottom"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border Background="{DynamicResource StudioCardBrush}"
+                    BorderBrush="{DynamicResource StudioAccentBrush}"
+                    BorderThickness="1"
+                    CornerRadius="2"
+                    Padding="6"
+                    Margin="0,3,0,0"
+                    MinWidth="220">
+                <StackPanel>
+                    <TextBlock Text="[ SELECT SEARCH ENGINE ]" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="10.5" FontWeight="Bold" Margin="6,2,6,6"/>
+                    <ItemsControl x:Name="SearchEnginePopupList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Tag="{Binding}"
+                                        Click="SelectSearchEngineOption_Click"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Padding="8,6"
+                                        Cursor="Hand"
+                                        HorizontalContentAlignment="Stretch">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Background="Transparent" CornerRadius="2" Padding="{TemplateBinding Padding}">
+                                                <DockPanel>
+                                                    <Border Background="#22F24E1E" BorderBrush="#F24E1E" BorderThickness="1" CornerRadius="2" Padding="5,1" Margin="0,0,8,0">
+                                                        <TextBlock Text="{Binding BadgeText}" Foreground="#F24E1E" FontSize="10.5" FontWeight="Bold"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource StudioTextBrush}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Keyword}" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource StudioButtonHoverBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <Popup x:Name="AdBlockPopup"
+               PlacementTarget="{Binding ElementName=AdBlockButton}"
+               Placement="Bottom"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="Fade">
+            <Border Background="{DynamicResource StudioCardBrush}"
+                    BorderBrush="#1D9E4A"
+                    BorderThickness="1"
+                    CornerRadius="2"
+                    Padding="12"
+                    Margin="0,3,0,0"
+                    Width="275">
+                <StackPanel>
+                    <TextBlock Text="[ VELO AD &amp; TRACKER SHIELD ]" Foreground="{DynamicResource StudioTextBrush}" FontSize="11.5" FontWeight="Bold" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="ShieldPopupSummaryText" Text="Blocked on this tab: 0" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,10"/>
+                    <CheckBox x:Name="ShieldPopupGlobalToggle" Content="Enable Ad Blocker globally" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="ShieldPopupGlobalToggle_Changed" Unchecked="ShieldPopupGlobalToggle_Changed"/>
+                    <CheckBox x:Name="ShieldPopupSiteAllowlistToggle" Content="Allow ads on this site" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="ShieldPopupSiteAllowlist_Changed" Unchecked="ShieldPopupSiteAllowlist_Changed"/>
+                    <Button Style="{StaticResource ChromeIconButton}" Content="Reload Page" Click="ShieldPopupReload_Click"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</Window>
