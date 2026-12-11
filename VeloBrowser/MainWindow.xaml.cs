@@ -7,7 +7,9 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
@@ -20,6 +22,14 @@ namespace VeloBrowser;
 
 public partial class MainWindow : Window
 {
+    private const string NewTabAlias = "velo://newtab";
+    private const string NewTabVirtualOriginUrl = "https://velo.newtab/";
+
+    private static readonly JsonSerializerOptions CamelCaseJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     private readonly BrowserSettings _settings;
     private readonly AdBlockEngine _adBlockEngine;
     private readonly ObservableCollection<BrowserTabItem> _tabs = [];
@@ -77,6 +87,114 @@ public partial class MainWindow : Window
         UpdateDnsEcoBanner(null);
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        if (PresentationSource.FromVisual(this) is HwndSource source)
+        {
+            source.AddHook(WindowProcHook);
+        }
+
+        base.OnSourceInitialized(e);
+    }
+
+    private IntPtr WindowProcHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WM_GETMINMAXINFO = 0x0024;
+        if (msg == WM_GETMINMAXINFO)
+        {
+            if (ApplyWorkAreaMinMaxInfo(hwnd, lParam))
+            {
+                handled = true;
+            }
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private bool ApplyWorkAreaMinMaxInfo(IntPtr hwnd, IntPtr lParam)
+    {
+        const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
+        var monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if (monitor == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        var monitorInfo = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(monitor, ref monitorInfo))
+        {
+            return false;
+        }
+
+        var mmi = Marshal.PtrToStructure<MINMAXINFO>(lParam);
+        var rcWork = monitorInfo.rcWork;
+        var rcMonitor = monitorInfo.rcMonitor;
+        mmi.ptMaxPosition.x = rcWork.left - rcMonitor.left;
+        mmi.ptMaxPosition.y = rcWork.top - rcMonitor.top;
+        mmi.ptMaxSize.x = rcWork.right - rcWork.left;
+        mmi.ptMaxSize.y = rcWork.bottom - rcWork.top;
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var minW = (int)Math.Round(MinWidth * dpi.DpiScaleX);
+        var minH = (int)Math.Round(MinHeight * dpi.DpiScaleY);
+        if (minW > 0) mmi.ptMinTrackSize.x = Math.Max(mmi.ptMinTrackSize.x, minW);
+        if (minH > 0) mmi.ptMinTrackSize.y = Math.Max(mmi.ptMinTrackSize.y, minH);
+
+        Marshal.StructureToPtr(mmi, lParam, true);
+        return true;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int x;
+        public int y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MINMAXINFO
+    {
+        public POINT ptReserved;
+        public POINT ptMaxSize;
+        public POINT ptMaxPosition;
+        public POINT ptMinTrackSize;
+        public POINT ptMaxTrackSize;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int left;
+        public int top;
+        public int right;
+        public int bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
+
+    private static bool IsNewTabUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url) &&
+        (url.Equals(NewTabAlias, StringComparison.OrdinalIgnoreCase) ||
+         url.StartsWith(NewTabVirtualOriginUrl, StringComparison.OrdinalIgnoreCase));
+
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         if (!string.IsNullOrEmpty(_smokeReportPath))
@@ -85,6 +203,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        PlayEntranceAnimation();
         await RestoreOrCreateInitialTabsAsync();
 
         if (_settings.AdBlockEnabled &&
@@ -97,12 +216,33 @@ public partial class MainWindow : Window
         }
     }
 
+    private void PlayEntranceAnimation()
+    {
+        if (!_settings.EnableStartupAnimation)
+        {
+            RootGrid.Opacity = 1;
+            RootSlideTransform.Y = 0;
+            return;
+        }
+
+        RootGrid.Opacity = 0;
+        RootSlideTransform.Y = 10;
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        RootGrid.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))
+        {
+            EasingFunction = ease
+        });
+        RootSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(280))
+        {
+            EasingFunction = ease
+        });
+    }
+
     private void MainWindow_StateChanged(object? sender, EventArgs e)
     {
-        // Compensate for WindowChrome maximize border offset so window edges align cleanly
-        RootGrid.Margin = WindowState == WindowState.Maximized
-            ? new Thickness(7)
-            : new Thickness(0);
+        // WM_GETMINMAXINFO constrains maximize bounds to Monitor rcWork so the taskbar stays visible
+        RootGrid.Margin = new Thickness(0);
         MaxRestoreButton.Content = WindowState == WindowState.Maximized ? "❐" : "□";
     }
 
@@ -126,6 +266,13 @@ public partial class MainWindow : Window
 
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && StudioSettingsOverlay.Visibility == Visibility.Visible)
+        {
+            e.Handled = true;
+            CloseSettingsView();
+            return;
+        }
+
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
         var alt = (Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt;
@@ -205,28 +352,152 @@ public partial class MainWindow : Window
             lines.Add($"ENV_INITIALIZED={envCreated}");
             lines.Add($"NORMAL_IN_PRIVATE={normalTab.WebView?.CoreWebView2?.Profile.IsInPrivateModeEnabled}");
 
-            // Allow start page entrance CSS animation to finish, then capture visual previews
-            await Task.Delay(700);
+            // Allow start page load + wordmark entrance animation to settle before capturing preview
+            var startNavTcs = new TaskCompletionSource<bool>();
+            void OnStartNavDone(object? s, CoreWebView2NavigationCompletedEventArgs e) => startNavTcs.TrySetResult(e.IsSuccess);
+            normalTab.WebView!.CoreWebView2.NavigationCompleted += OnStartNavDone;
+            // Re-trigger clean wait if initial nav hasn't already settled
+            if (normalTab.IsLoading)
+            {
+                await Task.WhenAny(startNavTcs.Task, Task.Delay(3000));
+            }
+            normalTab.WebView.CoreWebView2.NavigationCompleted -= OnStartNavDone;
+            await Task.Delay(1050);
+
             var reportDir = Path.GetDirectoryName(reportPath) ?? SettingsStore.AppDataRoot;
             Directory.CreateDirectory(reportDir);
-            using (var spStream = File.Create(Path.Combine(reportDir, "startpage_preview.png")))
+            using (var spStream = File.Create(Path.Combine(reportDir, "startpage_liquid_glass.png")))
             {
-                await normalTab.WebView!.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, spStream);
+                await normalTab.WebView.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, spStream);
             }
-            OpenSidePanel(SettingsPanel);
+
+            // 1b. Verify maximize respects Windows taskbar using Win32 GetWindowRect vs MONITORINFO.rcWork
+            var workArea = SystemParameters.WorkArea;
+            WindowState = WindowState.Maximized;
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            await Task.Delay(250);
+            var hwnd = new WindowInteropHelper(this).Handle;
+            GetWindowRect(hwnd, out var winRect);
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var winLeftDip = winRect.left / dpi.DpiScaleX;
+            var winTopDip = winRect.top / dpi.DpiScaleY;
+            var winRightDip = winRect.right / dpi.DpiScaleX;
+            var winBottomDip = winRect.bottom / dpi.DpiScaleY;
+            var preservesTaskbar = winBottomDip <= workArea.Bottom + 2 &&
+                                   winTopDip >= workArea.Top - 2 &&
+                                   (winRightDip - winLeftDip) <= workArea.Width + 2 &&
+                                   (winBottomDip - winTopDip) <= workArea.Height + 2;
+            lines.Add($"WORK_AREA={workArea.Left},{workArea.Top},{workArea.Width}x{workArea.Height}");
+            lines.Add($"MAX_WINRECT_DIP={winLeftDip:F0},{winTopDip:F0}->{winRightDip:F0},{winBottomDip:F0}");
+            lines.Add($"MAXIMIZE_PRESERVES_TASKBAR={preservesTaskbar}");
+            WindowState = WindowState.Normal;
             await Dispatcher.Yield(DispatcherPriority.Render);
             await Task.Delay(150);
+
+            // 1c. Capture uncluttered Studio Settings overlay screenshot
+            OpenSettingsView(NavAppearanceBtn);
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            await Task.Delay(250);
             var w = Math.Max(1, (int)RootGrid.ActualWidth);
             var h = Math.Max(1, (int)RootGrid.ActualHeight);
             var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
             rtb.Render(RootGrid);
             var enc = new PngBitmapEncoder();
             enc.Frames.Add(BitmapFrame.Create(rtb));
-            using (var chStream = File.Create(Path.Combine(reportDir, "chrome_preview.png")))
+            using (var chStream = File.Create(Path.Combine(reportDir, "studio_settings_preview.png")))
             {
                 enc.Save(chStream);
             }
-            CloseSidePanel_Click(this, new RoutedEventArgs());
+            CloseSettingsView();
+
+            // 1d. Verify Home Page Favorites CRUD (add, edit, remove via Liquid Glass modal)
+            var beforeFavCount = FavoritesService.EnsureFavoritesInitialized(_settings).Count;
+            await normalTab.WebView!.CoreWebView2.ExecuteScriptAsync("""
+                (() => {
+                    document.getElementById('addFavBtn').click();
+                    document.getElementById('favTitleInput').value = 'Velo Smoke Site';
+                    document.getElementById('favUrlInput').value = 'https://example.org/smoke';
+                    document.getElementById('favTagInput').value = 'TEST';
+                    document.getElementById('favSaveBtn').click();
+                })();
+                """);
+            await Task.Delay(250);
+            var addedFav = _settings.Favorites!.FirstOrDefault(f => f.Title == "Velo Smoke Site");
+            var afterAddCount = _settings.Favorites!.Count;
+            var domCountJson = await normalTab.WebView.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('#cardsGrid .tile').length");
+
+            if (addedFav is not null)
+            {
+                await normalTab.WebView.CoreWebView2.ExecuteScriptAsync("""
+                    (() => {
+                        const tiles = document.querySelectorAll('#cardsGrid .tile');
+                        const last = tiles[tiles.length - 1];
+                        last.querySelector('.tile-ctrl-btn:not(.del)').click();
+                        document.getElementById('favTitleInput').value = 'Velo Edited Site';
+                        document.getElementById('favSaveBtn').click();
+                    })();
+                    """);
+                await Task.Delay(200);
+            }
+            var editedOk = _settings.Favorites!.Any(f => f.Title == "Velo Edited Site");
+
+            await normalTab.WebView.CoreWebView2.ExecuteScriptAsync("""
+                (() => {
+                    const tiles = document.querySelectorAll('#cardsGrid .tile');
+                    const last = tiles[tiles.length - 1];
+                    last.querySelector('.tile-ctrl-btn.del').click();
+                })();
+                """);
+            await Task.Delay(200);
+            var afterRemoveCount = _settings.Favorites!.Count;
+            var favsCrudOk = afterAddCount == beforeFavCount + 1 &&
+                             domCountJson == afterAddCount.ToString() &&
+                             editedOk &&
+                             afterRemoveCount == beforeFavCount;
+            lines.Add($"FAVORITES_CRUD={beforeFavCount}->{afterAddCount}->{afterRemoveCount},edited={editedOk},domTiles={domCountJson}");
+            lines.Add($"FAVORITES_CRUD_OK={favsCrudOk}");
+
+            // 1e. Verify Home Page Search Bar arrow button (#goBtn) initiates search navigation
+            var arrowNavTcs = new TaskCompletionSource<string>();
+            ulong arrowNavId = 0;
+            var arrowDoneTcs = new TaskCompletionSource<bool>();
+            void OnArrowSearchNav(object? s, CoreWebView2NavigationStartingEventArgs navArgs)
+            {
+                if (navArgs.Uri.StartsWith("https://duckduckgo.com/", StringComparison.OrdinalIgnoreCase))
+                {
+                    arrowNavId = navArgs.NavigationId;
+                    navArgs.Cancel = true;
+                    arrowNavTcs.TrySetResult(navArgs.Uri);
+                }
+            }
+            void OnArrowNavCompleted(object? s, CoreWebView2NavigationCompletedEventArgs e)
+            {
+                if (arrowNavId != 0 && e.NavigationId == arrowNavId)
+                {
+                    arrowDoneTcs.TrySetResult(true);
+                }
+            }
+            normalTab.WebView.CoreWebView2.NavigationStarting += OnArrowSearchNav;
+            normalTab.WebView.CoreWebView2.NavigationCompleted += OnArrowNavCompleted;
+            await normalTab.WebView.CoreWebView2.ExecuteScriptAsync("""
+                (() => {
+                    const input = document.getElementById('q');
+                    input.value = 'velo arrow test';
+                    document.getElementById('goBtn').click();
+                })();
+                """);
+            await Task.WhenAny(arrowNavTcs.Task, Task.Delay(3000));
+            if (arrowNavId != 0)
+            {
+                await Task.WhenAny(arrowDoneTcs.Task, Task.Delay(1000));
+            }
+            normalTab.WebView.CoreWebView2.NavigationStarting -= OnArrowSearchNav;
+            normalTab.WebView.CoreWebView2.NavigationCompleted -= OnArrowNavCompleted;
+            normalTab.Url = NewTabAlias;
+            var arrowWorked = arrowNavTcs.Task.IsCompletedSuccessfully &&
+                              arrowNavTcs.Task.Result.Contains("q=velo%20arrow%20test", StringComparison.OrdinalIgnoreCase);
+            lines.Add($"HOME_ARROW_SEARCH_URL={(arrowNavTcs.Task.IsCompletedSuccessfully ? arrowNavTcs.Task.Result : "NONE")}");
+            lines.Add($"HOME_ARROW_SEARCH_WORKED={arrowWorked}");
 
             // Serve a realistic https:// adversarial page via WebResourceRequested to test stealth anti-adblock, popup, IPP Shadow DOM, and fake-link defense
             const string adversarialHtml = """
@@ -291,14 +562,27 @@ public partial class MainWindow : Window
             }
 
             var adPageTcs = new TaskCompletionSource<bool>();
+            ulong smokeNavId = 0;
+            void OnSmokeNavStart(object? s, CoreWebView2NavigationStartingEventArgs args)
+            {
+                if (args.Uri.StartsWith("https://smoke.example.test/", StringComparison.OrdinalIgnoreCase))
+                {
+                    smokeNavId = args.NavigationId;
+                }
+            }
             void OnNavDone(object? s, CoreWebView2NavigationCompletedEventArgs args)
             {
-                adPageTcs.TrySetResult(args.IsSuccess);
+                if (smokeNavId != 0 && args.NavigationId == smokeNavId)
+                {
+                    adPageTcs.TrySetResult(args.IsSuccess);
+                }
             }
             normalTab.WebView!.CoreWebView2.WebResourceRequested += SmokeHtmlHandler;
+            normalTab.WebView.CoreWebView2.NavigationStarting += OnSmokeNavStart;
             normalTab.WebView.CoreWebView2.NavigationCompleted += OnNavDone;
             normalTab.WebView.CoreWebView2.Navigate("https://smoke.example.test/index.html");
             await Task.WhenAny(adPageTcs.Task, Task.Delay(5000));
+            normalTab.WebView.CoreWebView2.NavigationStarting -= OnSmokeNavStart;
             normalTab.WebView.CoreWebView2.NavigationCompleted -= OnNavDone;
             normalTab.WebView.CoreWebView2.WebResourceRequested -= SmokeHtmlHandler;
             await Task.Delay(350);
@@ -472,6 +756,11 @@ public partial class MainWindow : Window
     {
         if (_isClosing) return;
 
+        if (StudioSettingsOverlay.Visibility == Visibility.Visible)
+        {
+            CloseSettingsView();
+        }
+
         if (_activeTab is not null && _activeTab != tab)
         {
             _activeTab.IsSelected = false;
@@ -592,18 +881,42 @@ public partial class MainWindow : Window
 
     private void Core_WebResourceRequested(BrowserTabItem tab, CoreWebView2WebResourceRequestedEventArgs args)
     {
-        if (!_settings.AdBlockEnabled || _sharedEnvironment is null)
+        if (_sharedEnvironment is null || !Uri.TryCreate(args.Request.Uri, UriKind.Absolute, out var reqUri))
         {
             return;
         }
 
-        if (!Uri.TryCreate(args.Request.Uri, UriKind.Absolute, out var reqUri))
+        // Serve virtual Home Page cleanly over a synthetic HTTPS origin so DOM & WebMessage IPC work reliably
+        if (reqUri.Host.Equals("velo.newtab", StringComparison.OrdinalIgnoreCase))
+        {
+            if (args.ResourceContext == CoreWebView2WebResourceContext.Document)
+            {
+                var html = StartPageGenerator.BuildHtml(_settings, tab.IsIncognito);
+                var bytes = System.Text.Encoding.UTF8.GetBytes(html);
+                args.Response = _sharedEnvironment.CreateWebResourceResponse(
+                    new MemoryStream(bytes, writable: false),
+                    200,
+                    "OK",
+                    "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n");
+            }
+            else
+            {
+                args.Response = _sharedEnvironment.CreateWebResourceResponse(
+                    new MemoryStream([], writable: false),
+                    204,
+                    "No Content",
+                    "Cache-Control: no-store\r\n");
+            }
+            return;
+        }
+
+        if (!_settings.AdBlockEnabled)
         {
             return;
         }
 
         Uri? pageUri = null;
-        if (!string.IsNullOrWhiteSpace(tab.Url) && !tab.Url.StartsWith("velo://", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(tab.Url) && !IsNewTabUrl(tab.Url))
         {
             Uri.TryCreate(tab.Url, UriKind.Absolute, out pageUri);
         }
@@ -624,37 +937,49 @@ public partial class MainWindow : Window
 
     private void Core_NavigationStarting(BrowserTabItem tab, CoreWebView2NavigationStartingEventArgs args)
     {
-        if (_settings.AdBlockEnabled &&
-            Uri.TryCreate(args.Uri, UriKind.Absolute, out var navUri))
+        if (Uri.TryCreate(args.Uri, UriKind.Absolute, out var navUri))
         {
-            Uri? currentPageUri = null;
-            if (!string.IsNullOrWhiteSpace(tab.Url) && !tab.Url.StartsWith("velo://", StringComparison.OrdinalIgnoreCase))
+            if (navUri.Host.Equals("velo.newtab", StringComparison.OrdinalIgnoreCase))
             {
-                Uri.TryCreate(tab.Url, UriKind.Absolute, out currentPageUri);
-            }
-
-            if (_adBlockEngine.ShouldBlockNavigationRedirect(
-                    navUri,
-                    currentPageUri,
-                    args.IsUserInitiated,
-                    args.IsRedirected,
-                    tab.AllowOnceHost))
-            {
-                args.Cancel = true;
-                tab.BlockedCount++;
-                tab.PendingBlockedRedirectUrl = args.Uri;
-                if (tab == _activeTab)
+                if (TryExtractQueryParam(navUri.Query, "q", out var queryText) && !string.IsNullOrWhiteSpace(queryText))
                 {
-                    UpdateAdBlockBadge(tab);
-                    ShowRedirectNotice($"🛡 Blocked fake link / ad redirect to {navUri.Host}", allowOnceVisible: true);
+                    args.Cancel = true;
+                    var target = SearchEngineService.ResolveInputToUrl(queryText, _settings);
+                    NavigateTabToUrl(tab, target);
+                    return;
                 }
-                return;
             }
-
-            if (!string.IsNullOrEmpty(tab.AllowOnceHost) &&
-                navUri.Host.Equals(tab.AllowOnceHost, StringComparison.OrdinalIgnoreCase))
+            else if (_settings.AdBlockEnabled && _settings.BlockInPagePushAndPopups)
             {
-                tab.AllowOnceHost = null;
+                Uri? currentPageUri = null;
+                if (!string.IsNullOrWhiteSpace(tab.Url) && !IsNewTabUrl(tab.Url))
+                {
+                    Uri.TryCreate(tab.Url, UriKind.Absolute, out currentPageUri);
+                }
+
+                if (_adBlockEngine.ShouldBlockNavigationRedirect(
+                        navUri,
+                        currentPageUri,
+                        args.IsUserInitiated,
+                        args.IsRedirected,
+                        tab.AllowOnceHost))
+                {
+                    args.Cancel = true;
+                    tab.BlockedCount++;
+                    tab.PendingBlockedRedirectUrl = args.Uri;
+                    if (tab == _activeTab)
+                    {
+                        UpdateAdBlockBadge(tab);
+                        ShowRedirectNotice($"🛡 Blocked fake link / ad redirect to {navUri.Host}", allowOnceVisible: true);
+                    }
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(tab.AllowOnceHost) &&
+                    navUri.Host.Equals(tab.AllowOnceHost, StringComparison.OrdinalIgnoreCase))
+                {
+                    tab.AllowOnceHost = null;
+                }
             }
         }
 
@@ -679,6 +1004,25 @@ public partial class MainWindow : Window
         }
     }
 
+    private static bool TryExtractQueryParam(string? query, string key, out string value)
+    {
+        value = string.Empty;
+        if (string.IsNullOrWhiteSpace(query)) return false;
+        var span = query.StartsWith('?') ? query[1..] : query;
+        foreach (var pair in span.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var eq = pair.IndexOf('=');
+            if (eq <= 0) continue;
+            var k = Uri.UnescapeDataString(pair[..eq].Replace('+', ' '));
+            if (k.Equals(key, StringComparison.OrdinalIgnoreCase))
+            {
+                value = Uri.UnescapeDataString(pair[(eq + 1)..].Replace('+', ' '));
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void Core_NavigationCompleted(BrowserTabItem tab, CoreWebView2NavigationCompletedEventArgs args)
     {
         tab.IsLoading = false;
@@ -693,10 +1037,15 @@ public partial class MainWindow : Window
         if (tab.WebView?.CoreWebView2 is not { } core) return;
         var source = core.Source;
 
-        // Keep synthetic velo://newtab URL when displaying NavigateToString HTML
-        if (source.Equals("about:blank", StringComparison.OrdinalIgnoreCase) &&
-            tab.Url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase))
+        // Normalize virtual Home Page origin back to display alias velo://newtab
+        if (IsNewTabUrl(source) ||
+            (source.Equals("about:blank", StringComparison.OrdinalIgnoreCase) && IsNewTabUrl(tab.Url)))
         {
+            tab.Url = NewTabAlias;
+            if (tab == _activeTab)
+            {
+                UpdateToolbarFromTab(tab);
+            }
             return;
         }
 
@@ -710,7 +1059,7 @@ public partial class MainWindow : Window
     private void Core_DocumentTitleChanged(BrowserTabItem tab)
     {
         if (tab.WebView?.CoreWebView2 is not { } core) return;
-        if (tab.Url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase))
+        if (IsNewTabUrl(tab.Url))
         {
             tab.Title = tab.IsIncognito ? "Incognito Tab" : "New Tab";
             return;
@@ -739,7 +1088,7 @@ public partial class MainWindow : Window
     {
         args.Handled = true;
 
-        if (_settings.AdBlockEnabled)
+        if (_settings.AdBlockEnabled && _settings.BlockInPagePushAndPopups)
         {
             Uri? targetUri = null;
             if (!string.IsNullOrWhiteSpace(args.Uri))
@@ -748,8 +1097,7 @@ public partial class MainWindow : Window
             }
 
             Uri? pageUri = null;
-            if (!string.IsNullOrWhiteSpace(sourceTab.Url) &&
-                !sourceTab.Url.StartsWith("velo://", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrWhiteSpace(sourceTab.Url) && !IsNewTabUrl(sourceTab.Url))
             {
                 Uri.TryCreate(sourceTab.Url, UriKind.Absolute, out pageUri);
             }
@@ -776,7 +1124,7 @@ public partial class MainWindow : Window
 
     private void Core_PermissionRequested(BrowserTabItem tab, CoreWebView2PermissionRequestedEventArgs args)
     {
-        if (!_settings.AdBlockEnabled) return;
+        if (!_settings.AdBlockEnabled || !_settings.BlockInPagePushAndPopups) return;
 
         if (args.PermissionKind == CoreWebView2PermissionKind.Notifications)
         {
@@ -858,12 +1206,67 @@ public partial class MainWindow : Window
             }
 
             var msgType = typeProp.GetString();
+            var root = doc.RootElement;
             if (msgType == "navigate" &&
-                tab.Url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase) &&
-                doc.RootElement.TryGetProperty("input", out var inputProp))
+                IsNewTabUrl(tab.Url) &&
+                root.TryGetProperty("input", out var inputProp))
             {
                 var target = SearchEngineService.ResolveInputToUrl(inputProp.GetString(), _settings);
                 NavigateTabToUrl(tab, target);
+            }
+            else if (msgType == "add-favorite" && IsNewTabUrl(tab.Url))
+            {
+                var title = root.TryGetProperty("title", out var t) ? t.GetString() : null;
+                var url = root.TryGetProperty("url", out var u) ? u.GetString() : null;
+                var tag = root.TryGetProperty("tag", out var tg) ? tg.GetString() : null;
+                var glass = root.TryGetProperty("glassColorId", out var g) ? g.GetString() : null;
+
+                if (FavoritesService.TryAddFavorite(_settings, title, url, tag, glass, out _, out var error))
+                {
+                    SaveSettingsIfNotSmoke();
+                    RefreshSettingsDynamicLists();
+                    SyncFavoritesToAllHomeTabs();
+                }
+                else
+                {
+                    _ = SyncFavoritesToHomeTabAsync(tab, error);
+                }
+            }
+            else if (msgType == "update-favorite" && IsNewTabUrl(tab.Url))
+            {
+                var id = root.TryGetProperty("id", out var idP) ? idP.GetString() : null;
+                var title = root.TryGetProperty("title", out var t) ? t.GetString() : null;
+                var url = root.TryGetProperty("url", out var u) ? u.GetString() : null;
+                var tag = root.TryGetProperty("tag", out var tg) ? tg.GetString() : null;
+                var glass = root.TryGetProperty("glassColorId", out var g) ? g.GetString() : null;
+
+                if (FavoritesService.TryUpdateFavorite(_settings, id, title, url, tag, glass, out var error))
+                {
+                    SaveSettingsIfNotSmoke();
+                    RefreshSettingsDynamicLists();
+                    SyncFavoritesToAllHomeTabs();
+                }
+                else
+                {
+                    _ = SyncFavoritesToHomeTabAsync(tab, error);
+                }
+            }
+            else if (msgType == "remove-favorite" && IsNewTabUrl(tab.Url))
+            {
+                var id = root.TryGetProperty("id", out var idP) ? idP.GetString() : null;
+                if (FavoritesService.RemoveFavorite(_settings, id))
+                {
+                    SaveSettingsIfNotSmoke();
+                    RefreshSettingsDynamicLists();
+                    SyncFavoritesToAllHomeTabs();
+                }
+            }
+            else if (msgType == "reset-favorites" && IsNewTabUrl(tab.Url))
+            {
+                FavoritesService.ResetDefaults(_settings);
+                SaveSettingsIfNotSmoke();
+                RefreshSettingsDynamicLists();
+                SyncFavoritesToAllHomeTabs();
             }
             else if (msgType == "adblock-blocked")
             {
@@ -914,7 +1317,8 @@ public partial class MainWindow : Window
 
     private void NavigateTabToUrl(BrowserTabItem tab, string url)
     {
-        tab.Url = url;
+        var isNewTab = IsNewTabUrl(url);
+        tab.Url = isNewTab ? NewTabAlias : url;
         tab.IsSuspended = false;
         tab.LastActiveUtc = DateTime.UtcNow;
 
@@ -928,11 +1332,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase))
+        if (isNewTab)
         {
             tab.Favicon = null;
             tab.Title = tab.IsIncognito ? "Incognito Tab" : "New Tab";
-            core.NavigateToString(StartPageGenerator.BuildHtml(_settings, tab.IsIncognito));
+            core.Navigate(NewTabVirtualOriginUrl);
             return;
         }
 
@@ -946,7 +1350,7 @@ public partial class MainWindow : Window
 
         if (!tab.IsIncognito &&
             !string.IsNullOrWhiteSpace(tab.Url) &&
-            !tab.Url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase))
+            !IsNewTabUrl(tab.Url))
         {
             _closedNormalTabUrls.Push(tab.Url);
         }
@@ -998,7 +1402,10 @@ public partial class MainWindow : Window
 
         if (_settings.AdBlockEnabled)
         {
-            var script = _adBlockEngine.BuildStealthPreScript(_settings.AdBlockEnabled, _settings.CosmeticAdBlockEnabled);
+            var script = _adBlockEngine.BuildStealthPreScript(
+                _settings.AdBlockEnabled,
+                _settings.CosmeticAdBlockEnabled,
+                _settings.BlockInPagePushAndPopups);
             tab.StealthScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
         }
     }
@@ -1079,7 +1486,8 @@ public partial class MainWindow : Window
                     continue;
                 }
 
-                if (!tab.IsIncognito &&
+                if (_settings.DeepUnloadEnabled &&
+                    !tab.IsIncognito &&
                     tab.IsSuspended &&
                     tab.LastActiveUtc < deepUnloadCutoff &&
                     tab.WebView is { Visibility: Visibility.Collapsed })
@@ -1132,7 +1540,7 @@ public partial class MainWindow : Window
 
         if (!AddressTextBox.IsKeyboardFocusWithin)
         {
-            AddressTextBox.Text = tab.Url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase)
+            AddressTextBox.Text = IsNewTabUrl(tab.Url)
                 ? string.Empty
                 : tab.Url;
         }
@@ -1200,11 +1608,19 @@ public partial class MainWindow : Window
         var privMb = snapshot.TotalPrivateBytes / (1024 * 1024);
         DnsEcoStatusText.Text = $"{dns} · {privMb} MB";
 
-        if (SettingsPanel.Visibility == Visibility.Visible)
+        if (StudioSettingsOverlay.Visibility == Visibility.Visible)
         {
             var shellPrivMb = snapshot.ShellPrivateBytes / (1024 * 1024);
             var enginePrivMb = snapshot.EnginePrivateBytes / (1024 * 1024);
             RamDetailText.Text = $"Private: {privMb} MB (WS {totalMb} MB) · Shell {shellPrivMb} MB + {snapshot.EngineProcessCount} WebView2 proc {enginePrivMb} MB";
+        }
+    }
+
+    private void SaveSettingsIfNotSmoke()
+    {
+        if (_smokeReportPath is null)
+        {
+            SettingsStore.Save(_settings);
         }
     }
 
@@ -1231,8 +1647,12 @@ public partial class MainWindow : Window
         _suppressSettingsEvents = true;
         try
         {
+            StartupAnimationCheckBox.IsChecked = _settings.EnableStartupAnimation;
+            StartIncognitoDefaultCheckBox.IsChecked = _settings.StartIncognitoByDefault;
             EcoModeCheckBox.IsChecked = _settings.EcoModeEnabled;
+            DeepUnloadCheckBox.IsChecked = _settings.DeepUnloadEnabled;
             AdBlockEnabledCheckBox.IsChecked = _settings.AdBlockEnabled;
+            BlockIppPopupsCheckBox.IsChecked = _settings.BlockInPagePushAndPopups;
             CosmeticAdBlockCheckBox.IsChecked = _settings.CosmeticAdBlockEnabled;
             AutoUpdateFiltersCheckBox.IsChecked = _settings.AutoUpdateFilterLists;
             PromptDownloadCheckBox.IsChecked = _settings.PromptDownloadLocation;
@@ -1269,6 +1689,7 @@ public partial class MainWindow : Window
             CustomDnsTextBox.IsEnabled = string.Equals(_settings.DnsProviderId, "custom", StringComparison.OrdinalIgnoreCase);
 
             RefreshSearchEngineCollections();
+            RefreshSettingsDynamicLists();
 
             ThemeCombo.ItemsSource = ThemeService.Presets;
             ThemeCombo.SelectedValue = _settings.ThemeId;
@@ -1287,16 +1708,59 @@ public partial class MainWindow : Window
         SearchEnginePopupList.ItemsSource = engines;
     }
 
+    private void RefreshSettingsDynamicLists()
+    {
+        FavoritesService.EnsureFavoritesInitialized(_settings);
+        CustomEnginesListControl.ItemsSource = _settings.CustomSearchEngines.ToList();
+        SettingsFavoritesListControl.ItemsSource = _settings.Favorites!.ToList();
+
+        var allowlist = _adBlockEngine.GetAllowlistSnapshot()
+            .OrderBy(static h => h, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        AllowlistItemsControl.ItemsSource = allowlist;
+        AllowlistEmptyHint.Visibility = allowlist.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SyncFavoritesToAllHomeTabs()
+    {
+        foreach (var tab in _tabs.ToList())
+        {
+            if (tab.IsInitialized && IsNewTabUrl(tab.Url))
+            {
+                _ = SyncFavoritesToHomeTabAsync(tab, null);
+            }
+        }
+    }
+
+    private async Task SyncFavoritesToHomeTabAsync(BrowserTabItem tab, string? error)
+    {
+        if (tab.WebView?.CoreWebView2 is not { } core || !IsNewTabUrl(tab.Url))
+        {
+            return;
+        }
+
+        var favorites = FavoritesService.EnsureFavoritesInitialized(_settings);
+        var json = JsonSerializer.Serialize(favorites, CamelCaseJsonOptions);
+        var errJson = error is null ? "null" : JsonSerializer.Serialize(error);
+        try
+        {
+            await core.ExecuteScriptAsync($"if (window.__veloSyncFavorites) window.__veloSyncFavorites({json}, {errJson});");
+        }
+        catch
+        {
+            // Ignore if tab navigated away concurrently.
+        }
+    }
+
     private void OpenSidePanel(UIElement panel)
     {
-        DownloadsPanel.Visibility = panel == DownloadsPanel ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPanel.Visibility = panel == SettingsPanel ? Visibility.Visible : Visibility.Collapsed;
-        SidePanelColumn.Width = new GridLength(360);
-
-        if (panel == SettingsPanel)
+        if (StudioSettingsOverlay.Visibility == Visibility.Visible)
         {
-            UpdateDnsEcoBanner(ResourceMonitorService.CaptureSnapshot(_sharedEnvironment));
+            CloseSettingsView();
         }
+
+        DownloadsPanel.Visibility = panel == DownloadsPanel ? Visibility.Visible : Visibility.Collapsed;
+        SidePanelColumn.Width = new GridLength(360);
     }
 
     private void ToggleSidePanel(UIElement panel)
@@ -1305,11 +1769,99 @@ public partial class MainWindow : Window
         {
             SidePanelColumn.Width = new GridLength(0);
             DownloadsPanel.Visibility = Visibility.Collapsed;
-            SettingsPanel.Visibility = Visibility.Collapsed;
         }
         else
         {
             OpenSidePanel(panel);
+        }
+    }
+
+    private void OpenSettingsView(RadioButton? initialNav = null)
+    {
+        if (SidePanelColumn.Width.Value > 0)
+        {
+            SidePanelColumn.Width = new GridLength(0);
+            DownloadsPanel.Visibility = Visibility.Collapsed;
+        }
+
+        // Hide HwndHost WebView surface so Win32 airspace never clips the Studio Settings overlay
+        WebViewHostGrid.Visibility = Visibility.Collapsed;
+        StudioSettingsOverlay.Visibility = Visibility.Visible;
+
+        RefreshSettingsDynamicLists();
+        UpdateDnsEcoBanner(ResourceMonitorService.CaptureSnapshot(_sharedEnvironment));
+
+        if (initialNav is not null)
+        {
+            if (initialNav.IsChecked == true)
+            {
+                ShowSettingsSectionForNav(initialNav);
+            }
+            else
+            {
+                initialNav.IsChecked = true;
+            }
+        }
+
+        if (_settings.EnableStartupAnimation && _smokeReportPath is null)
+        {
+            StudioSettingsOverlay.Opacity = 0;
+            SettingsSlideTransform.Y = 16;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            StudioSettingsOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+            SettingsSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+        }
+        else
+        {
+            StudioSettingsOverlay.BeginAnimation(OpacityProperty, null);
+            SettingsSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            StudioSettingsOverlay.Opacity = 1;
+            SettingsSlideTransform.Y = 0;
+        }
+    }
+
+    private void CloseSettingsView()
+    {
+        StudioSettingsOverlay.Visibility = Visibility.Collapsed;
+        WebViewHostGrid.Visibility = Visibility.Visible;
+    }
+
+    private void CloseSettingsView_Click(object sender, RoutedEventArgs e) => CloseSettingsView();
+
+    private void SettingsNav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (SecAppearance is null || SectionSlideTransform is null || SettingsSectionHost is null)
+        {
+            return;
+        }
+
+        if (sender is RadioButton nav)
+        {
+            ShowSettingsSectionForNav(nav);
+        }
+    }
+
+    private void ShowSettingsSectionForNav(RadioButton nav)
+    {
+        SecAppearance.Visibility = nav == NavAppearanceBtn ? Visibility.Visible : Visibility.Collapsed;
+        SecSearch.Visibility = nav == NavSearchBtn ? Visibility.Visible : Visibility.Collapsed;
+        SecShield.Visibility = nav == NavShieldBtn ? Visibility.Visible : Visibility.Collapsed;
+        SecDns.Visibility = nav == NavDnsBtn ? Visibility.Visible : Visibility.Collapsed;
+        SecEco.Visibility = nav == NavEcoBtn ? Visibility.Visible : Visibility.Collapsed;
+        SecDownloads.Visibility = nav == NavDownloadsBtn ? Visibility.Visible : Visibility.Collapsed;
+
+        if (nav == NavEcoBtn)
+        {
+            UpdateDnsEcoBanner(ResourceMonitorService.CaptureSnapshot(_sharedEnvironment));
+        }
+
+        if (_settings.EnableStartupAnimation && _smokeReportPath is null)
+        {
+            SettingsSectionHost.Opacity = 0.35;
+            SectionSlideTransform.Y = 10;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            SettingsSectionHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0.35, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+            SectionSlideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
         }
     }
 
@@ -1349,9 +1901,9 @@ public partial class MainWindow : Window
         {
             core.Stop();
         }
-        else if (_activeTab.Url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase))
+        else if (IsNewTabUrl(_activeTab.Url))
         {
-            NavigateTabToUrl(_activeTab, "velo://newtab");
+            NavigateTabToUrl(_activeTab, NewTabAlias);
         }
         else
         {
@@ -1481,9 +2033,9 @@ public partial class MainWindow : Window
             _suppressSettingsEvents = false;
 
             SearchEnginePopup.IsOpen = false;
-            if (_activeTab?.Url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase) == true)
+            if (_activeTab is not null && IsNewTabUrl(_activeTab.Url))
             {
-                NavigateTabToUrl(_activeTab, "velo://newtab");
+                NavigateTabToUrl(_activeTab, NewTabAlias);
             }
         }
     }
@@ -1547,6 +2099,7 @@ public partial class MainWindow : Window
         _adBlockEngine.SetSiteAllowlisted(uri.Host, allow);
         _settings.AdBlockAllowlist = [.. _adBlockEngine.GetAllowlistSnapshot()];
         SettingsStore.Save(_settings);
+        RefreshSettingsDynamicLists();
         RefreshAllTabsStealthScriptsAsync();
         UpdateAdBlockBadge(_activeTab);
     }
@@ -1557,15 +2110,36 @@ public partial class MainWindow : Window
         ReloadOrStopActiveTab();
     }
 
-    private void DnsEcoButton_Click(object sender, RoutedEventArgs e) => OpenSidePanel(SettingsPanel);
+    private void DnsEcoButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (StudioSettingsOverlay.Visibility == Visibility.Visible && NavDnsBtn.IsChecked == true)
+        {
+            CloseSettingsView();
+        }
+        else
+        {
+            OpenSettingsView(NavDnsBtn);
+        }
+    }
+
     private void DownloadsButton_Click(object sender, RoutedEventArgs e) => ToggleSidePanel(DownloadsPanel);
-    private void SettingsButton_Click(object sender, RoutedEventArgs e) => ToggleSidePanel(SettingsPanel);
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (StudioSettingsOverlay.Visibility == Visibility.Visible)
+        {
+            CloseSettingsView();
+        }
+        else
+        {
+            OpenSettingsView();
+        }
+    }
 
     private void CloseSidePanel_Click(object sender, RoutedEventArgs e)
     {
         SidePanelColumn.Width = new GridLength(0);
         DownloadsPanel.Visibility = Visibility.Collapsed;
-        SettingsPanel.Visibility = Visibility.Collapsed;
     }
 
     // --- DOWNLOAD PANEL ACTIONS ---
@@ -1604,8 +2178,12 @@ public partial class MainWindow : Window
     {
         if (_suppressSettingsEvents) return;
 
+        _settings.EnableStartupAnimation = StartupAnimationCheckBox.IsChecked == true;
+        _settings.StartIncognitoByDefault = StartIncognitoDefaultCheckBox.IsChecked == true;
         _settings.EcoModeEnabled = EcoModeCheckBox.IsChecked == true;
+        _settings.DeepUnloadEnabled = DeepUnloadCheckBox.IsChecked == true;
         _settings.AdBlockEnabled = AdBlockEnabledCheckBox.IsChecked == true;
+        _settings.BlockInPagePushAndPopups = BlockIppPopupsCheckBox.IsChecked == true;
         _settings.CosmeticAdBlockEnabled = CosmeticAdBlockCheckBox.IsChecked == true;
         _settings.AutoUpdateFilterLists = AutoUpdateFiltersCheckBox.IsChecked == true;
         _settings.PromptDownloadLocation = PromptDownloadCheckBox.IsChecked == true;
@@ -1854,12 +2432,99 @@ public partial class MainWindow : Window
 
         _suppressSettingsEvents = true;
         RefreshSearchEngineCollections();
+        RefreshSettingsDynamicLists();
         _suppressSettingsEvents = false;
         UpdateSearchEngineBadge();
 
         CustomEngineNameBox.Clear();
         CustomEngineUrlBox.Clear();
         CustomEngineHintText.Text = $"Added '{name}' and set as default.";
+    }
+
+    private void RemoveCustomEngine_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: SearchEnginePreset preset }) return;
+        _settings.CustomSearchEngines.RemoveAll(c => string.Equals(c.Id, preset.Id, StringComparison.OrdinalIgnoreCase));
+        if (string.Equals(_settings.SelectedSearchEngineId, preset.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            _settings.SelectedSearchEngineId = "duckduckgo";
+        }
+        SettingsStore.Save(_settings);
+
+        _suppressSettingsEvents = true;
+        RefreshSearchEngineCollections();
+        RefreshSettingsDynamicLists();
+        _suppressSettingsEvents = false;
+        UpdateSearchEngineBadge();
+        CustomEngineHintText.Text = $"Removed custom engine '{preset.Name}'.";
+    }
+
+    private void RemoveFavoriteFromSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: FavoriteLink fav }) return;
+        if (FavoritesService.RemoveFavorite(_settings, fav.Id))
+        {
+            SettingsStore.Save(_settings);
+            RefreshSettingsDynamicLists();
+            SyncFavoritesToAllHomeTabs();
+        }
+    }
+
+    private void ResetFavoritesSettings_Click(object sender, RoutedEventArgs e)
+    {
+        FavoritesService.ResetDefaults(_settings);
+        SettingsStore.Save(_settings);
+        RefreshSettingsDynamicLists();
+        SyncFavoritesToAllHomeTabs();
+    }
+
+    private void RemoveAllowlistSite_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string host }) return;
+        _adBlockEngine.SetSiteAllowlisted(host, false);
+        _settings.AdBlockAllowlist = [.. _adBlockEngine.GetAllowlistSnapshot()];
+        SettingsStore.Save(_settings);
+        RefreshSettingsDynamicLists();
+        RefreshAllTabsStealthScriptsAsync();
+        if (_activeTab is not null)
+        {
+            UpdateAdBlockBadge(_activeTab);
+        }
+    }
+
+    private async void ClearBrowsingDataButton_Click(object sender, RoutedEventArgs e)
+    {
+        CoreWebView2BrowsingDataKinds kinds = 0;
+        if (ClearCacheCheck.IsChecked == true)
+        {
+            kinds |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
+        }
+        if (ClearCookiesCheck.IsChecked == true)
+        {
+            kinds |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
+        }
+        if (ClearHistoryCheck.IsChecked == true)
+        {
+            kinds |= CoreWebView2BrowsingDataKinds.BrowsingHistory | CoreWebView2BrowsingDataKinds.DownloadHistory;
+            _closedNormalTabUrls.Clear();
+        }
+
+        if (kinds == 0)
+        {
+            ClearDataStatusText.Text = "Select at least one category to clear.";
+            return;
+        }
+
+        var profile = _tabs.FirstOrDefault(static t => t.WebView?.CoreWebView2 is not null)?.WebView?.CoreWebView2?.Profile;
+        if (profile is null)
+        {
+            ClearDataStatusText.Text = "Open at least one tab to clear profile data.";
+            return;
+        }
+
+        ClearDataStatusText.Text = "Clearing...";
+        await profile.ClearBrowsingDataAsync(kinds);
+        ClearDataStatusText.Text = $"Selected browsing data cleared ({DateTime.Now:T}).";
     }
 
     private void EditCustomRulesButton_Click(object sender, RoutedEventArgs e)
@@ -1942,9 +2607,9 @@ public partial class MainWindow : Window
             SettingsStore.Save(_settings);
             ApplyHeaderTheme(_activeTab?.IsIncognito == true);
 
-            if (_activeTab?.Url.Equals("velo://newtab", StringComparison.OrdinalIgnoreCase) == true)
+            if (_activeTab is not null && IsNewTabUrl(_activeTab.Url))
             {
-                NavigateTabToUrl(_activeTab, "velo://newtab");
+                NavigateTabToUrl(_activeTab, NewTabAlias);
             }
         }
     }
@@ -1965,6 +2630,18 @@ public partial class MainWindow : Window
             SettingsStore.Save(_settings);
         }
     }
+
+    private void OpenDownloadsRootFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = string.IsNullOrWhiteSpace(_settings.DownloadDirectory)
+            ? SettingsStore.GetDefaultDownloadDirectory()
+            : _settings.DownloadDirectory;
+        Directory.CreateDirectory(folder);
+        Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+    }
+
+    private void OpenDownloadsFromSettings_Click(object sender, RoutedEventArgs e) =>
+        OpenSidePanel(DownloadsPanel);
 }
 
 internal static class ObjectCastExtensions

@@ -22,7 +22,10 @@
                       UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
-    <Grid x:Name="RootGrid">
+    <Grid x:Name="RootGrid" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <TranslateTransform x:Name="RootSlideTransform" Y="0"/>
+        </Grid.RenderTransform>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -99,7 +102,6 @@
                                                 <RowDefinition Height="*"/>
                                             </Grid.RowDefinitions>
 
-                                            <!-- Vivid Gradient Active Strip -->
                                             <Border x:Name="TabActiveBar"
                                                     Grid.Row="0"
                                                     Background="Transparent"/>
@@ -242,7 +244,6 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- Search Engine Switcher Pill -->
                             <Button x:Name="SearchEngineButton"
                                     Grid.Column="0"
                                     Click="SearchEngineButton_Click"
@@ -272,7 +273,6 @@
                                 </StackPanel>
                             </Button>
 
-                            <!-- URL / Search TextBox -->
                             <TextBox x:Name="AddressTextBox"
                                      Grid.Column="1"
                                      Background="Transparent"
@@ -285,7 +285,6 @@
                                      PreviewMouseLeftButtonDown="AddressTextBox_PreviewMouseLeftButtonDown"
                                      KeyDown="AddressTextBox_KeyDown"/>
 
-                            <!-- AdBlock Shield -->
                             <Button x:Name="AdBlockButton"
                                     Grid.Column="2"
                                     Click="AdBlockButton_Click"
@@ -308,7 +307,6 @@
                                 <TextBlock x:Name="AdBlockStatusText" Text="🛡 0" FontSize="11" FontWeight="Bold"/>
                             </Button>
 
-                            <!-- DNS & Eco RAM Badge -->
                             <Button x:Name="DnsEcoButton"
                                     Grid.Column="3"
                                     Click="DnsEcoButton_Click"
@@ -356,7 +354,7 @@
                                 Margin="4,0,0,0"
                                 Padding="10,4"
                                 Content="[ ⚙ ]"
-                                ToolTip="Settings (DNS, AdBlock, Eco, Themes)"
+                                ToolTip="Studio Settings"
                                 Click="SettingsButton_Click"/>
                     </StackPanel>
                 </Grid>
@@ -404,207 +402,360 @@
             </StackPanel>
         </Border>
 
-        <!-- BODY: WEBVIEW HOST + DOCKED SIDE DRAWER -->
+        <!-- BODY: WEBVIEW HOST + STUDIO SETTINGS WORKSPACE + DOWNLOADS DRAWER -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition x:Name="SidePanelColumn" Width="0"/>
             </Grid.ColumnDefinitions>
 
+            <!-- Active & Background WebView2 Controls -->
             <Grid x:Name="WebViewHostGrid" Grid.Column="0" Background="{DynamicResource StudioSurfaceBrush}"/>
 
-            <!-- DOCKED SIDE DRAWER (Studio Gradient + Sharp Editorial Grid) -->
+            <!-- FULL STUDIO SETTINGS WORKSPACE (Consistent Editorial Gradient Design, Zero Clutter!) -->
+            <Border x:Name="StudioSettingsOverlay"
+                    Grid.Column="0"
+                    Visibility="Collapsed"
+                    Background="{DynamicResource StudioDrawerBrush}">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="SettingsSlideTransform" Y="0"/>
+                </Border.RenderTransform>
+                <Grid Margin="32,22,32,24">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Editorial Header -->
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,14" Margin="0,0,0,20">
+                        <DockPanel>
+                            <Button Style="{StaticResource PrimaryGradientButton}"
+                                    Content="[ ← BACK TO BROWSER ]"
+                                    DockPanel.Dock="Right"
+                                    VerticalAlignment="Center"
+                                    Click="CloseSettingsView_Click"/>
+                            <StackPanel>
+                                <TextBlock Text="[ VELO STUDIO CONFIGURATION ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold"/>
+                                <TextBlock Text="STUDIO SETTINGS"
+                                           FontFamily="Bahnschrift Condensed, Segoe UI, sans-serif"
+                                           FontSize="38"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource StudioTextBrush}"
+                                           Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Two-Column Spacious Workspace -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="230"/>
+                            <ColumnDefinition Width="28"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Editorial Category Rail -->
+                        <StackPanel Grid.Column="0">
+                            <RadioButton x:Name="NavAppearanceBtn" Style="{StaticResource StudioNavRadio}" Content="[ 01 / APPEARANCE &amp; HOME ]" GroupName="SettingsCat" IsChecked="True" Checked="SettingsNav_Checked"/>
+                            <RadioButton x:Name="NavSearchBtn" Style="{StaticResource StudioNavRadio}" Content="[ 02 / SEARCH &amp; LINKS ]" GroupName="SettingsCat" Checked="SettingsNav_Checked"/>
+                            <RadioButton x:Name="NavShieldBtn" Style="{StaticResource StudioNavRadio}" Content="[ 03 / SHIELD &amp; ADBLOCK ]" GroupName="SettingsCat" Checked="SettingsNav_Checked"/>
+                            <RadioButton x:Name="NavDnsBtn" Style="{StaticResource StudioNavRadio}" Content="[ 04 / DNS &amp; PRIVACY ]" GroupName="SettingsCat" Checked="SettingsNav_Checked"/>
+                            <RadioButton x:Name="NavEcoBtn" Style="{StaticResource StudioNavRadio}" Content="[ 05 / ECO &amp; MEMORY ]" GroupName="SettingsCat" Checked="SettingsNav_Checked"/>
+                            <RadioButton x:Name="NavDownloadsBtn" Style="{StaticResource StudioNavRadio}" Content="[ 06 / DOWNLOADS ]" GroupName="SettingsCat" Checked="SettingsNav_Checked"/>
+                        </StackPanel>
+
+                        <!-- Right Spacious Content Area -->
+                        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                            <Grid x:Name="SettingsSectionHost" MaxWidth="760" HorizontalAlignment="Left" Width="760">
+                                <Grid.RenderTransform>
+                                    <TranslateTransform x:Name="SectionSlideTransform" Y="0"/>
+                                </Grid.RenderTransform>
+
+                                <!-- SECTION 1: APPEARANCE & HOME -->
+                                <StackPanel x:Name="SecAppearance" Visibility="Visible">
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20" Margin="0,0,0,14">
+                                        <StackPanel>
+                                            <TextBlock Text="[ GRADIENT THEME &amp; MOTION ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,12"/>
+                                            <TextBlock Text="Select Editorial Gradient Theme:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="12" Margin="0,0,0,6"/>
+                                            <ComboBox x:Name="ThemeCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="ThemeCombo_SelectionChanged" Margin="0,0,0,14"/>
+                                            <CheckBox x:Name="StartupAnimationCheckBox" Content="Enable startup &amp; Home Page wordmark fade-in animations" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <CheckBox x:Name="RestoreTabsCheckBox" Content="Restore previous normal tabs on startup" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <CheckBox x:Name="StartIncognitoDefaultCheckBox" Content="Start new sessions in Incognito mode by default" Foreground="{DynamicResource StudioTextBrush}" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- SECTION 2: SEARCH & QUICK LINKS -->
+                                <StackPanel x:Name="SecSearch" Visibility="Collapsed">
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20" Margin="0,0,0,14">
+                                        <StackPanel>
+                                            <TextBlock Text="[ SEARCH ENGINES ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,12"/>
+                                            <TextBlock Text="Default Search Engine:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="12" Margin="0,0,0,6"/>
+                                            <ComboBox x:Name="SearchEngineSettingsCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="SearchEngineSettingsCombo_SelectionChanged" Margin="0,0,0,14"/>
+
+                                            <TextBlock Text="Add Custom Search Engine (include {query} or %s):" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="12" Margin="0,0,0,6"/>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="180"/>
+                                                    <ColumnDefinition Width="8"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="8"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox x:Name="CustomEngineNameBox" Grid.Column="0" Style="{StaticResource StudioTextBox}" ToolTip="Name (e.g. Kagi)"/>
+                                                <TextBox x:Name="CustomEngineUrlBox" Grid.Column="2" Style="{StaticResource StudioTextBox}" ToolTip="https://kagi.com/search?q={query}"/>
+                                                <Button Grid.Column="4" Style="{StaticResource PrimaryGradientButton}" Content="[ + ADD ]" Click="AddCustomEngineButton_Click"/>
+                                            </Grid>
+                                            <TextBlock x:Name="CustomEngineHintText" Text="Omnibox shortcuts: @g (Google), @ddg (DuckDuckGo), @br (Brave), @sp (Startpage), @b (Bing), @qw (Qwant)." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+
+                                            <ItemsControl x:Name="CustomEnginesListControl" Margin="0,10,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,4,0,0">
+                                                            <Button Content="[ REMOVE ]" Tag="{Binding}" Click="RemoveCustomEngine_Click" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="8,3" DockPanel.Dock="Right"/>
+                                                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource StudioTextBrush}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding UrlTemplate}" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" Margin="10,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,10">
+                                                <Button Style="{StaticResource ChromeIconButton}" Content="[ RESET DEFAULTS ]" FontSize="10.5" DockPanel.Dock="Right" Click="ResetFavoritesSettings_Click"/>
+                                                <TextBlock Text="[ HOME PAGE FAVORITES (LIQUID GLASS) ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                            <TextBlock Text="You can add, edit, and remove favorites directly on the Home Page, or remove items below:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,10"/>
+                                            <ItemsControl x:Name="SettingsFavoritesListControl">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="10,7" Margin="0,0,0,6">
+                                                            <DockPanel>
+                                                                <Button Content="[ REMOVE ]" Tag="{Binding}" Click="RemoveFavoriteFromSettings_Click" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="8,3" DockPanel.Dock="Right"/>
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource StudioTextBrush}" FontWeight="Bold" FontSize="12"/>
+                                                                    <TextBlock Text="{Binding Url}" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- SECTION 3: SHIELD & ADBLOCK -->
+                                <StackPanel x:Name="SecShield" Visibility="Collapsed">
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20" Margin="0,0,0,14">
+                                        <StackPanel>
+                                            <TextBlock Text="[ STEALTH AD, POPUP &amp; IN-PAGE PUSH SHIELD ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,12"/>
+                                            <CheckBox x:Name="AdBlockEnabledCheckBox" Content="Enable Network Ad &amp; Tracker Blocking (200 OK stealth surrogates)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <CheckBox x:Name="BlockIppPopupsCheckBox" Content="Block Popups, Popunders, Fake Links &amp; Shadow-DOM In-Page Push ads" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <CheckBox x:Name="CosmeticAdBlockCheckBox" Content="Hide ad containers &amp; anti-adblock overlays cleanly" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <CheckBox x:Name="AutoUpdateFiltersCheckBox" Content="Auto-sync community blocklists weekly (HaGeZi + Peter Lowe + AdGuard)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,12" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+
+                                            <TextBlock x:Name="AdBlockRuleCountText" Text="Rules loaded: 0" Foreground="{DynamicResource StudioTextBrush}" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,8"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                <Button x:Name="SyncFiltersButton" Style="{StaticResource PrimaryGradientButton}" Content="[ UPDATE FILTER LISTS ]" Click="SyncCommunityFiltersButton_Click" Margin="0,0,8,0"/>
+                                                <Button Style="{StaticResource ChromeIconButton}" Content="[ EDIT CUSTOM RULES ]" Click="EditCustomRulesButton_Click" Margin="0,0,8,0"/>
+                                                <Button Style="{StaticResource ChromeIconButton}" Content="[ RELOAD RULES ]" Click="ReloadCustomRulesButton_Click"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="FilterSyncStatusText" Text="Community lists catch rotating burner push and ad domains." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20">
+                                        <StackPanel>
+                                            <TextBlock Text="[ ALLOWLISTED SITES ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8"/>
+                                            <TextBlock x:Name="AllowlistEmptyHint" Text="No allowlisted sites. Shield is active everywhere." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5"/>
+                                            <ItemsControl x:Name="AllowlistItemsControl" Margin="0,6,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,4,0,0">
+                                                            <Button Content="[ REMOVE ]" Tag="{Binding}" Click="RemoveAllowlistSite_Click" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="8,3" DockPanel.Dock="Right"/>
+                                                            <TextBlock Text="{Binding}" Foreground="{DynamicResource StudioTextBrush}" FontSize="12" VerticalAlignment="Center"/>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- SECTION 4: DNS & PRIVACY -->
+                                <StackPanel x:Name="SecDns" Visibility="Collapsed">
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20" Margin="0,0,0,14">
+                                        <StackPanel>
+                                            <TextBlock Text="[ CUSTOM DNS (DNS-OVER-HTTPS) ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,12"/>
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="12"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="DNS Mode:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                                    <ComboBox x:Name="DnsModeCombo" Style="{StaticResource StudioComboBox}" SelectionChanged="DnsConfigUi_Changed">
+                                                        <ComboBoxItem Content="System Default (OS DNS)" Tag="System"/>
+                                                        <ComboBoxItem Content="Secure DoH (Strict)" Tag="SecureDoH"/>
+                                                        <ComboBoxItem Content="Automatic DoH (Fallback allowed)" Tag="AutomaticDoH"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="DNS Provider:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                                    <ComboBox x:Name="DnsProviderCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="DnsConfigUi_Changed"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <TextBlock Text="Custom DoH URL or known IP (e.g. 1.1.1.1 / https://dns.nextdns.io/...):" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                            <TextBox x:Name="CustomDnsTextBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,12"/>
+
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                <Button Style="{StaticResource ChromeIconButton}" Content="[ TEST DNS ]" Click="TestDnsButton_Click" Margin="0,0,8,0"/>
+                                                <Button Style="{StaticResource PrimaryGradientButton}" Content="[ APPLY &amp; RELAUNCH ]" Click="ApplyDnsButton_Click"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="DnsProbeStatusText" Text="Changing DNS flags relaunches the WebView2 host while preserving open normal tabs." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20">
+                                        <StackPanel>
+                                            <TextBlock Text="[ BROWSING DATA &amp; PRIVACY ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                <CheckBox x:Name="ClearCacheCheck" Content="Cached files" IsChecked="True" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,16,0"/>
+                                                <CheckBox x:Name="ClearCookiesCheck" Content="Cookies &amp; site data" IsChecked="False" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,16,0"/>
+                                                <CheckBox x:Name="ClearHistoryCheck" Content="Browsing history" IsChecked="True" Foreground="{DynamicResource StudioTextBrush}"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Style="{StaticResource ChromeIconButton}" Content="[ CLEAR SELECTED DATA ]" Click="ClearBrowsingDataButton_Click" Margin="0,0,12,0"/>
+                                                <TextBlock x:Name="ClearDataStatusText" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- SECTION 5: ECO & PERFORMANCE -->
+                                <StackPanel x:Name="SecEco" Visibility="Collapsed">
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20">
+                                        <StackPanel>
+                                            <TextBlock Text="[ LOW-RESOURCE ECO ENGINE ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                                            <TextBlock x:Name="RamDetailText" Text="Measuring live memory..." Foreground="{DynamicResource StudioTextBrush}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                            <CheckBox x:Name="EcoModeCheckBox" Content="Enable Eco Mode (automatically sleep inactive background tabs)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <CheckBox x:Name="DeepUnloadCheckBox" Content="Enable Tier-2 Deep-Unload (release background renderer processes to 0 MB)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,12" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+
+                                            <TextBlock Text="Sleep inactive tabs after:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                            <ComboBox x:Name="SleepTimeoutCombo" Style="{StaticResource StudioComboBox}" SelectionChanged="SleepTimeoutCombo_SelectionChanged" MaxWidth="300" HorizontalAlignment="Left" Margin="0,0,0,14">
+                                                <ComboBoxItem Content="15 seconds (Ultra Low RAM)" Tag="15"/>
+                                                <ComboBoxItem Content="30 seconds" Tag="30"/>
+                                                <ComboBoxItem Content="60 seconds (Balanced)" Tag="60"/>
+                                                <ComboBoxItem Content="3 minutes" Tag="180"/>
+                                                <ComboBoxItem Content="Never" Tag="0"/>
+                                            </ComboBox>
+
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Style="{StaticResource ChromeIconButton}" Content="[ SLEEP IDLE TABS NOW ]" Click="SleepNowButton_Click" Margin="0,0,8,0"/>
+                                                <Button Style="{StaticResource PrimaryGradientButton}" Content="[ DEEP-UNLOAD TABS (0 MB) ]" Click="UnloadBackgroundTabsButton_Click"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- SECTION 6: DOWNLOADS -->
+                                <StackPanel x:Name="SecDownloads" Visibility="Collapsed">
+                                    <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20">
+                                        <StackPanel>
+                                            <TextBlock Text="[ DOWNLOAD PREFERENCES ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,12"/>
+                                            <TextBlock Text="Default Download Folder:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                            <Grid Margin="0,0,0,12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="8"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="8"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox x:Name="DownloadFolderTextBox" Grid.Column="0" Style="{StaticResource StudioTextBox}" IsReadOnly="True"/>
+                                                <Button Grid.Column="2" Style="{StaticResource ChromeIconButton}" Content="[ BROWSE ]" Click="BrowseDownloadFolder_Click"/>
+                                                <Button Grid.Column="4" Style="{StaticResource ChromeIconButton}" Content="[ OPEN FOLDER ]" Click="OpenDownloadsRootFolder_Click"/>
+                                            </Grid>
+                                            <CheckBox x:Name="PromptDownloadCheckBox" Content="Ask where to save each file before downloading" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,14" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <Button Style="{StaticResource PrimaryGradientButton}" Content="[ OPEN DOWNLOADS DRAWER ]" HorizontalAlignment="Left" Click="OpenDownloadsFromSettings_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- DOCKED RIGHT DRAWER: DOWNLOADS ONLY (Zero Airspace Clipping!) -->
             <Border x:Name="SideDrawerBorder"
                     Grid.Column="1"
                     Background="{DynamicResource StudioDrawerBrush}"
                     BorderBrush="{DynamicResource StudioBorderBrush}"
                     BorderThickness="1,0,0,0">
-                <Grid>
-                    <!-- DOWNLOADS PANEL -->
-                    <Grid x:Name="DownloadsPanel" Visibility="Collapsed" Margin="14">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                <Grid x:Name="DownloadsPanel" Visibility="Collapsed" Margin="14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                        <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                            <TextBlock Text="[ DOWNLOADS ]" Foreground="{DynamicResource StudioTextBrush}" FontSize="13.5" FontWeight="Bold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Style="{StaticResource ChromeIconButton}" Content="CLEAR" FontSize="10.5" Click="ClearCompletedDownloads_Click" Margin="0,0,6,0"/>
-                                <Button Style="{StaticResource ChromeIconButton}" Content="✕" FontSize="11" Click="CloseSidePanel_Click"/>
-                            </StackPanel>
-                        </DockPanel>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <TextBlock Text="[ DOWNLOADS ]" Foreground="{DynamicResource StudioTextBrush}" FontSize="13.5" FontWeight="Bold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource ChromeIconButton}" Content="CLEAR" FontSize="10.5" Click="ClearCompletedDownloads_Click" Margin="0,0,6,0"/>
+                            <Button Style="{StaticResource ChromeIconButton}" Content="✕" FontSize="11" Click="CloseSidePanel_Click"/>
+                        </StackPanel>
+                    </DockPanel>
 
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                            <StackPanel>
-                                <TextBlock x:Name="NoDownloadsHint"
-                                           Text="No downloads yet in this session."
-                                           Foreground="{DynamicResource StudioMutedTextBrush}"
-                                           FontSize="12"
-                                           Margin="0,12,0,0"/>
-                                <ItemsControl x:Name="DownloadsItemsControl">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{DynamicResource StudioCardBrush}"
-                                                    BorderBrush="{DynamicResource StudioBorderBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="2"
-                                                    Padding="11"
-                                                    Margin="0,0,0,8">
-                                                <StackPanel>
-                                                    <DockPanel>
-                                                        <TextBlock Text="{Binding FileName}" Foreground="{DynamicResource StudioTextBrush}" FontWeight="Bold" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
-                                                        <TextBlock Text="🕵" Foreground="#F24E1E" Visibility="{Binding IsIncognito, Converter={StaticResource BoolToVis}}" HorizontalAlignment="Right"/>
-                                                    </DockPanel>
-                                                    <TextBlock Text="{Binding ProgressSummary}" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" Margin="0,3,0,6"/>
-                                                    <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="4" Foreground="{DynamicResource StudioAccentBrush}" Background="{DynamicResource StudioButtonBgBrush}" BorderThickness="0" Margin="0,0,0,6"/>
-                                                    <DockPanel>
-                                                        <TextBlock Text="{Binding StateText}" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                            <Button Content="Pause" Tag="{Binding}" Click="PauseDownload_Click" Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
-                                                            <Button Content="Resume" Tag="{Binding}" Click="ResumeDownload_Click" Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
-                                                            <Button Content="Cancel" Tag="{Binding}" Click="CancelDownload_Click" Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
-                                                            <Button Content="Open" Tag="{Binding}" Click="OpenDownloadFile_Click" Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
-                                                            <Button Content="Folder" Tag="{Binding}" Click="OpenDownloadFolder_Click" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3"/>
-                                                        </StackPanel>
-                                                    </DockPanel>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </ScrollViewer>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock x:Name="NoDownloadsHint"
+                                       Text="No downloads yet in this session."
+                                       Foreground="{DynamicResource StudioMutedTextBrush}"
+                                       FontSize="12"
+                                       Margin="0,12,0,0"/>
+                            <ItemsControl x:Name="DownloadsItemsControl">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource StudioCardBrush}"
+                                                BorderBrush="{DynamicResource StudioBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="2"
+                                                Padding="11"
+                                                Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding FileName}" Foreground="{DynamicResource StudioTextBrush}" FontWeight="Bold" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="220"/>
+                                                    <TextBlock Text="🕵" Foreground="#F24E1E" Visibility="{Binding IsIncognito, Converter={StaticResource BoolToVis}}" HorizontalAlignment="Right"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding ProgressSummary}" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" Margin="0,3,0,6"/>
+                                                <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="4" Foreground="{DynamicResource StudioAccentBrush}" Background="{DynamicResource StudioButtonBgBrush}" BorderThickness="0" Margin="0,0,0,6"/>
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding StateText}" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                        <Button Content="Pause" Tag="{Binding}" Click="PauseDownload_Click" Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
+                                                        <Button Content="Resume" Tag="{Binding}" Click="ResumeDownload_Click" Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
+                                                        <Button Content="Cancel" Tag="{Binding}" Click="CancelDownload_Click" Visibility="{Binding IsInProgress, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
+                                                        <Button Content="Open" Tag="{Binding}" Click="OpenDownloadFile_Click" Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"/>
+                                                        <Button Content="Folder" Tag="{Binding}" Click="OpenDownloadFolder_Click" Style="{StaticResource ChromeIconButton}" FontSize="10.5" Padding="7,3"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
 
-                        <TextBlock x:Name="DownloadFolderFooter" Grid.Row="2" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
-                    </Grid>
-
-                    <!-- SETTINGS PANEL -->
-                    <Grid x:Name="SettingsPanel" Visibility="Collapsed" Margin="14">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-
-                        <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                            <TextBlock Text="[ STUDIO SETTINGS ]" Foreground="{DynamicResource StudioTextBrush}" FontSize="13.5" FontWeight="Bold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                            <Button Style="{StaticResource ChromeIconButton}" Content="✕" FontSize="11" HorizontalAlignment="Right" Click="CloseSidePanel_Click"/>
-                        </DockPanel>
-
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                            <StackPanel Margin="0,0,4,12">
-
-                                <!-- SECTION 1: ECO & RESOURCES -->
-                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12" Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="[ 01 / LOW-RESOURCE ECO ENGINE ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
-                                        <TextBlock x:Name="RamDetailText" Text="Measuring memory..." Foreground="{DynamicResource StudioTextBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                        <CheckBox x:Name="EcoModeCheckBox" Content="Enable Eco Mode (low background RAM)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
-                                        <TextBlock Text="Sleep inactive tabs after:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
-                                        <ComboBox x:Name="SleepTimeoutCombo" Style="{StaticResource StudioComboBox}" SelectionChanged="SleepTimeoutCombo_SelectionChanged" Margin="0,0,0,8">
-                                            <ComboBoxItem Content="15 seconds (Ultra Low RAM)" Tag="15"/>
-                                            <ComboBoxItem Content="30 seconds" Tag="30"/>
-                                            <ComboBoxItem Content="60 seconds (Balanced)" Tag="60"/>
-                                            <ComboBoxItem Content="3 minutes" Tag="180"/>
-                                            <ComboBoxItem Content="Never" Tag="0"/>
-                                        </ComboBox>
-                                        <Button Style="{StaticResource ChromeIconButton}" Content="Sleep Idle Tabs &amp; Trim Now" Click="SleepNowButton_Click" Margin="0,0,0,6"/>
-                                        <Button Style="{StaticResource ChromeIconButton}" Content="Deep-Unload Background Normal Tabs (0 MB)" Click="UnloadBackgroundTabsButton_Click"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- SECTION 2: CUSTOM DNS (DoH) -->
-                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12" Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="[ 02 / CUSTOM DNS (DoH) ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
-                                        <TextBlock Text="DNS Mode:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
-                                        <ComboBox x:Name="DnsModeCombo" Style="{StaticResource StudioComboBox}" SelectionChanged="DnsConfigUi_Changed" Margin="0,0,0,8">
-                                            <ComboBoxItem Content="System Default (OS DNS)" Tag="System"/>
-                                            <ComboBoxItem Content="Secure DoH (Strict)" Tag="SecureDoH"/>
-                                            <ComboBoxItem Content="Automatic DoH (Fallback allowed)" Tag="AutomaticDoH"/>
-                                        </ComboBox>
-
-                                        <TextBlock Text="DNS Provider:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
-                                        <ComboBox x:Name="DnsProviderCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="DnsConfigUi_Changed" Margin="0,0,0,8"/>
-
-                                        <TextBlock Text="Custom DoH URL or known IP (e.g. 1.1.1.1 / https://...):" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                                        <TextBox x:Name="CustomDnsTextBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,8"/>
-
-                                        <Grid Margin="0,0,0,6">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Button Grid.Column="0" Style="{StaticResource ChromeIconButton}" Content="Test DNS" Click="TestDnsButton_Click"/>
-                                            <Button Grid.Column="2" Style="{StaticResource PrimaryGradientButton}" Content="Apply &amp; Relaunch" Click="ApplyDnsButton_Click"/>
-                                        </Grid>
-                                        <TextBlock x:Name="DnsProbeStatusText" Text="Changing DNS flags relaunches the WebView2 host while preserving open tabs." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- SECTION 3: SEARCH ENGINES -->
-                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12" Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="[ 03 / SEARCH ENGINES ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
-                                        <TextBlock Text="Default Search Engine:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
-                                        <ComboBox x:Name="SearchEngineSettingsCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="SearchEngineSettingsCombo_SelectionChanged" Margin="0,0,0,10"/>
-
-                                        <TextBlock Text="Add Custom Engine (use {query} or %s):" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
-                                        <TextBox x:Name="CustomEngineNameBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,6" ToolTip="Engine Name (e.g. Kagi)"/>
-                                        <TextBox x:Name="CustomEngineUrlBox" Style="{StaticResource StudioTextBox}" Margin="0,0,0,6" ToolTip="https://kagi.com/search?q={query}"/>
-                                        <Button Style="{StaticResource ChromeIconButton}" Content="Add Custom Search Engine" Click="AddCustomEngineButton_Click"/>
-                                        <TextBlock x:Name="CustomEngineHintText" Text="Tip: Prefix omnibox queries with @g, @ddg, @br, @sp, @b, @qw." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- SECTION 4: AD BLOCKER -->
-                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12" Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="[ 04 / AD &amp; TRACKER BLOCKER ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
-                                        <CheckBox x:Name="AdBlockEnabledCheckBox" Content="Enable Network Ad &amp; Tracker Blocking" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,6" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
-                                        <CheckBox x:Name="CosmeticAdBlockCheckBox" Content="Hide ads &amp; In-Page Push popups (Shadow DOM)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,6" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
-                                        <CheckBox x:Name="AutoUpdateFiltersCheckBox" Content="Auto-sync community blocklists (weekly)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
-                                        <TextBlock x:Name="AdBlockRuleCountText" Text="Rules loaded: 0" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" Margin="0,0,0,8"/>
-                                        <Button x:Name="SyncFiltersButton" Style="{StaticResource PrimaryGradientButton}" Content="Update Filter Lists (HaGeZi + Peter Lowe)" Click="SyncCommunityFiltersButton_Click" Margin="0,0,0,6"/>
-                                        <TextBlock x:Name="FilterSyncStatusText" Text="Community lists block rotating burner push/ad domains." Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Button Grid.Column="0" Style="{StaticResource ChromeIconButton}" Content="Edit Rules File" Click="EditCustomRulesButton_Click"/>
-                                            <Button Grid.Column="2" Style="{StaticResource ChromeIconButton}" Content="Reload Rules" Click="ReloadCustomRulesButton_Click"/>
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- SECTION 5: THEME, DOWNLOADS & SESSION -->
-                                <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="2" Padding="12">
-                                    <StackPanel>
-                                        <TextBlock Text="[ 05 / THEME, DOWNLOADS &amp; SESSION ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
-                                        <TextBlock Text="Editorial Gradient Theme:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
-                                        <ComboBox x:Name="ThemeCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="ThemeCombo_SelectionChanged" Margin="0,0,0,10"/>
-
-                                        <TextBlock Text="Download Folder:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
-                                        <Grid Margin="0,0,0,8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="6"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBox x:Name="DownloadFolderTextBox" Grid.Column="0" Style="{StaticResource StudioTextBox}" IsReadOnly="True"/>
-                                            <Button Grid.Column="2" Style="{StaticResource ChromeIconButton}" Content="Browse" Click="BrowseDownloadFolder_Click"/>
-                                        </Grid>
-                                        <CheckBox x:Name="PromptDownloadCheckBox" Content="Ask where to save each download" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,6" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
-                                        <CheckBox x:Name="RestoreTabsCheckBox" Content="Restore normal tabs on startup" Foreground="{DynamicResource StudioTextBrush}" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Grid>
+                    <TextBlock x:Name="DownloadFolderFooter" Grid.Row="2" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
                 </Grid>
             </Border>
         </Grid>

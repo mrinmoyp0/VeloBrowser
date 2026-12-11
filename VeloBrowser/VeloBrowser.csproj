@@ -8,10 +8,20 @@
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Assets\VeloBrowser.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>VeloBrowser</Product>
     <Authors>VeloBrowser</Authors>
   </PropertyGroup>
+
+  <Target Name="_PinOfflineRuntimePackVersion"
+          BeforeTargets="CollectPackageReferences;ProcessFrameworkReferences;_CheckForMismatchingPlatform"
+          Condition="'$(OfflineCachedRuntimeVersion)' != ''">
+    <ItemGroup>
+      <KnownFrameworkReference Update="@(KnownFrameworkReference)"
+                               Condition="'%(KnownFrameworkReference.TargetFramework)' == 'net10.0'"
+                               LatestRuntimeFrameworkVersion="$(OfflineCachedRuntimeVersion)" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <Resource Include="Assets\VeloBrowser.ico" />

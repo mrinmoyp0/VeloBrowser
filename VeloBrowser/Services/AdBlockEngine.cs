@@ -749,7 +749,7 @@ public sealed class AdBlockEngine
         return environment.CreateWebResourceResponse(stream, payload.StatusCode, payload.ReasonPhrase, payload.BuildHeaders());
     }
 
-    public string BuildStealthPreScript(bool adBlockEnabled, bool cosmeticEnabled)
+    public string BuildStealthPreScript(bool adBlockEnabled, bool cosmeticEnabled, bool blockInPagePushAndPopups = true)
     {
         if (!adBlockEnabled)
         {
@@ -766,10 +766,12 @@ public sealed class AdBlockEngine
                 window.__veloStealthBooted = true;
 
                 const host = (location.hostname || '').toLowerCase();
-                if (!host || location.protocol === 'about:' || host === 'localhost' || host === '127.0.0.1') return;
+                if (!host || location.protocol === 'about:' || host === 'localhost' || host === '127.0.0.1' || host === 'velo.newtab') return;
 
                 const ALLOWLIST = new Set({{allowJson}}.map(h => h.toLowerCase()));
                 if (ALLOWLIST.has(host)) return;
+
+                const BLOCK_IPP_POPUPS = {{(blockInPagePushAndPopups ? "true" : "false")}};
 
                 const POP_DOMAINS = new Set({{popunderJson}});
                 const REDIRECT_TOKENS = ['/afu.php', '/popunder', '/pop.js', '/clickunder', '/adclick', '/aclick', 'adurl=', 'popunder='];
@@ -891,7 +893,7 @@ public sealed class AdBlockEngine
                 let lastInteractiveClickTs = 0;
 
                 const isOverlayTrap = (el) => {
-                    if (!el || el === document.body || el === document.documentElement) return false;
+                    if (!BLOCK_IPP_POPUPS || !el || el === document.body || el === document.documentElement) return false;
                     try {
                         const cs = getComputedStyle(el);
                         if (cs.position !== 'fixed' && cs.position !== 'absolute') return false;
@@ -959,6 +961,7 @@ public sealed class AdBlockEngine
 
                 const origOpen = window.open;
                 window.open = function (url, target, features) {
+                    if (!BLOCK_IPP_POPUPS) return origOpen.apply(window, arguments);
                     const u = typeof url === 'string' ? url : '';
                     let openHost = '';
                     try { openHost = u ? new URL(u, location.href).hostname.toLowerCase() : ''; } catch {}
@@ -1061,7 +1064,7 @@ public sealed class AdBlockEngine
                 };
 
                 const isInPagePushCard = (el, textSource, inShadow) => {
-                    if (!el || el.id === '__velo_shield_toast' || neutralized.has(el)) return false;
+                    if (!BLOCK_IPP_POPUPS || !el || el.id === '__velo_shield_toast' || neutralized.has(el)) return false;
                     try {
                         const cs = getComputedStyle(el);
                         if (cs.display === 'none' || cs.visibility === 'hidden') return false;
@@ -1254,7 +1257,8 @@ public sealed class AdBlockEngine
     private static bool IsLocalHost(string? host) =>
         string.IsNullOrEmpty(host) ||
         host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
-        host.Equals("127.0.0.1", StringComparison.Ordinal);
+        host.Equals("127.0.0.1", StringComparison.Ordinal) ||
+        host.Equals("velo.newtab", StringComparison.OrdinalIgnoreCase);
 
     private static bool HasRedirectTrapSignature(Uri uri)
     {

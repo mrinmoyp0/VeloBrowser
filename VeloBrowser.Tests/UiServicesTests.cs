@@ -27,15 +27,27 @@ public sealed class UiServicesTests
             SelectedSearchEngineId = "google",
             DnsMode = DnsMode.SecureDoH,
             DnsProviderId = "quad9",
-            AdBlockEnabled = true
+            AdBlockEnabled = true,
+            EnableStartupAnimation = true
         };
 
         var normalHtml = StartPageGenerator.BuildHtml(settings, isIncognito: false);
         Assert.Contains("SEARCH: GOOGLE", normalHtml);
         Assert.Contains("DOH: QUAD9", normalHtml);
         Assert.Contains("SHIELD: ON", normalHtml);
-        Assert.Contains("VELO", normalHtml);
+        Assert.Contains("VELOBROWSER", normalHtml);
         Assert.Contains("<svg", normalHtml);
+        Assert.Contains("anim-on", normalHtml);
+        Assert.Contains("backdrop-filter: blur(24px)", normalHtml);
+        Assert.Contains("id=\"goBtn\"", normalHtml);
+        Assert.Contains("id=\"addFavBtn\"", normalHtml);
+        Assert.Contains("id=\"resetFavBtn\"", normalHtml);
+        Assert.Contains("id=\"favModal\"", normalHtml);
+        Assert.Contains("window.__veloSyncFavorites", normalHtml);
+
+        settings.EnableStartupAnimation = false;
+        var noAnimHtml = StartPageGenerator.BuildHtml(settings, isIncognito: false);
+        Assert.Contains("anim-off", noAnimHtml);
 
         var incognitoHtml = StartPageGenerator.BuildHtml(settings, isIncognito: true);
         Assert.Contains("PRIVATE", incognitoHtml);

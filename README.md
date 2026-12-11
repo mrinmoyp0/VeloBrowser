@@ -26,7 +26,8 @@ Both installers install per-user to `%LocalAppData%\Programs\VeloBrowser` (no ad
 ## Key Features
 
 - **Tabs & Keyboard Navigation**: Multi-tab pill bar with favicons, middle-click close, audio/mute toggle, sleeping-tab indicator (`☾`), reopen closed tab (`Ctrl+Shift+T`), and lazy initialization for restored background tabs.
-- **Studio Gradient UI**: Hardware-accelerated frameless `WindowChrome` (`AllowsTransparency="False"`) with 4 selectable editorial gradient themes (**Studio Bone**, **Studio Vermilion Sunset**, **Studio Emerald Paper**, **Editorial Noir**) plus automatic dark **Incognito Noir**, and a matching kinetic Start Page (`velo://newtab`).
+- **Studio Gradient UI & Liquid Glass Home Page**: Hardware-accelerated frameless `WindowChrome` (`AllowsTransparency="False"`) with a Win32 `WM_GETMINMAXINFO` hook so maximizing never covers the Windows taskbar. Includes 4 selectable editorial gradient themes (**Studio Bone**, **Studio Vermilion Sunset**, **Studio Emerald Paper**, **Editorial Noir**) plus automatic dark **Incognito Noir**, smooth startup & wordmark fade-in animations, a working omnibox + Home `[ GO → ]` search bar, and customizable **Liquid Glass Favorite Tiles** (add, edit title/URL/tag/color swatch, remove, or reset defaults).
+- **Full-Canvas Studio Settings**: Uncluttered 6-category Studio Settings view (`01 Appearance & Home`, `02 Search & Links`, `03 Shield & AdBlock`, `04 DNS & Privacy`, `05 Eco & Memory`, `06 Downloads`) matching the main editorial gradient aesthetic, with controls for animations, default Incognito startup, custom search engine management, favorites management, per-site Shield allowlist removal, selective browsing data cleanup (`Cache` / `Cookies` / `History`), and independent Tier-2 Deep-Unload & IPP/popup guard toggles.
 - **Low-Resource Eco Engine**:
   - Shares **one** `CoreWebView2Environment` across normal and incognito tabs (avoiding duplicate browser/GPU/network process trees).
   - Restored background tabs stay uninitialized (`0` renderer processes) until selected.
@@ -61,24 +62,25 @@ VeloBrowser.slnx
 │   │   ├── FilterListSyncService.cs # Downloads & deduplicates Peter Lowe / HaGeZi / AdGuard lists
 │   │   ├── DnsConfigService.cs  # Chromium DoH & low-resource CLI switch builder
 │   │   ├── DnsProbeService.cs   # RFC 8484 DoH & UDP port 53 latency/IP verifier
+│   │   ├── FavoritesService.cs  # Liquid Glass swatch presets & Home Page favorites CRUD
 │   │   ├── SearchEngineService.cs # URL vs query classifier, keyword bangs, custom templates
 │   │   ├── ResourceMonitorService.cs # Shell + WebView2 per-process working set/private RAM snapshot
 │   │   ├── ThemeService.cs      # DynamicResource gradient brush generator
-│   │   ├── StartPageGenerator.cs # Self-contained HTML/CSS new-tab landing page
+│   │   ├── StartPageGenerator.cs # Kinetic Liquid Glass Start Page (served on https://velo.newtab/)
 │   │   ├── SettingsStore.cs     # Atomic JSON persistence (%LocalAppData%\VeloBrowser\settings.json)
 │   │   └── SessionStore.cs      # Normal-only tab persistence (%LocalAppData%\VeloBrowser\session.json)
 │   ├── App.xaml / App.xaml.cs   # Startup (--incognito, --wait-pid, --smoke-test) & Studio styles
-│   └── MainWindow.xaml(.cs)     # WindowChrome shell, tab manager, docked drawers, WebView2 host
+│   └── MainWindow.xaml(.cs)     # WindowChrome shell, Studio Settings view, Downloads drawer, WebView2 host
 ├── VeloBrowser.Installer/       # Native Windows setup/uninstaller (net48 WPF + Zip payload)
 │   ├── SetupEngine.cs           # Zip extraction, shortcuts, HKCU Uninstall registration, cleanup
 │   └── MainWindow.xaml(.cs)     # Preflight checks (WebView2 & .NET 10) + Install/Uninstall UI
-├── VeloBrowser.Tests/           # xUnit automated test suite (27 tests)
+├── VeloBrowser.Tests/           # xUnit automated test suite (36 tests)
 └── build-installer.ps1          # Publishes VeloBrowser & packages both Windows setup EXEs
 ```
 
 ### Technical Notes & Known Scope
 
-- **WPF `HwndHost` Airspace**: `WebView2` wraps a Win32 HWND, so dropdowns (`SearchEnginePopup`, `AdBlockPopup`) use WPF `<Popup>` (separate top-level HWND) and Downloads/Settings use a docked side `Grid` column—avoiding airspace clipping without switching to slower composition hosting.
+- **WPF `HwndHost` Airspace**: `WebView2` wraps a Win32 HWND, so dropdowns (`SearchEnginePopup`, `AdBlockPopup`) use WPF `<Popup>` (separate top-level HWND), Downloads uses a docked side `Grid` drawer, and the full-canvas `StudioSettingsOverlay` temporarily collapses `WebViewHostGrid` (`Visibility.Collapsed`) while open — avoiding airspace clipping without switching to slower composition hosting.
 - **Custom DNS Enforcement**: WebView2 enforces encrypted **DNS-over-HTTPS (DoH)** templates via `--dns-over-https-mode` and `--dns-over-https-templates`. Arbitrary plain-UDP DNS IPs without a known DoH mapping can be probed in Settings (`Test DNS`), while browser traffic overrides require an `https://` DoH endpoint. Applying new DNS settings cleanly restarts the browser host (`--wait-pid`) because Chromium locks `UserDataFolder` options per browser process lifetime.
 - **Ad-Blocker Limits**: Network/stealth surrogates and Shadow DOM heuristics block standard ad networks, popups, fake redirects, and In-Page Push widgets, though custom server-side/first-party obfuscated ads (such as dynamic SSAI video mid-rolls) may still require site-specific rules in `%LocalAppData%\VeloBrowser\custom-blocklist.txt`.
 
@@ -158,3 +160,4 @@ Silent installer / uninstaller CLI options:
 | `F5` or `Ctrl+R` | Reload / stop current tab |
 | `Alt+Left` / `Alt+Right` | Navigate back / forward |
 | `Ctrl+J` | Toggle Downloads drawer |
+| `Esc` | Close Studio Settings view |

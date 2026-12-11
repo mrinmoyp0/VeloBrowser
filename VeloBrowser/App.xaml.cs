@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Windows;
+using VeloBrowser.Services;
 
 namespace VeloBrowser;
 
@@ -35,6 +36,11 @@ public partial class App : Application
             {
                 smokeReportPath = arg["--smoke-test=".Length..].Trim('"');
             }
+        }
+
+        if (!startIncognito && smokeReportPath is null)
+        {
+            startIncognito = SettingsStore.Load().StartIncognitoByDefault;
         }
 
         var window = new MainWindow(startIncognito, smokeReportPath);

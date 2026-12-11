@@ -48,6 +48,14 @@ public sealed record ThemePreset(
     public override string ToString() => Name;
 }
 
+public sealed record FavoriteLink(
+    string Id,
+    string Title,
+    string Url,
+    string Tag,
+    string GlassColorId
+);
+
 public sealed class BrowserSettings
 {
     public string SelectedSearchEngineId { get; set; } = "duckduckgo";
@@ -58,19 +66,26 @@ public sealed class BrowserSettings
     public string CustomDnsInput { get; set; } = string.Empty;
 
     public bool AdBlockEnabled { get; set; } = true;
+    public bool BlockInPagePushAndPopups { get; set; } = true;
     public bool CosmeticAdBlockEnabled { get; set; } = true;
     public bool AutoUpdateFilterLists { get; set; } = true;
     public DateTime? LastFilterUpdateUtc { get; set; }
     public List<string> AdBlockAllowlist { get; set; } = [];
 
     public bool EcoModeEnabled { get; set; } = true;
+    public bool DeepUnloadEnabled { get; set; } = true;
     public int TabSleepTimeoutSeconds { get; set; } = 60;
 
     public string DownloadDirectory { get; set; } = string.Empty;
     public bool PromptDownloadLocation { get; set; } = false;
 
     public string ThemeId { get; set; } = "studio-bone";
+    public bool EnableStartupAnimation { get; set; } = true;
+    public bool StartIncognitoByDefault { get; set; } = false;
     public bool RestoreSessionTabs { get; set; } = true;
+
+    // Null means first launch -> seed default quick links; empty list means user removed all favorites
+    public List<FavoriteLink>? Favorites { get; set; }
 
     public BrowserSettings Clone()
     {
@@ -82,16 +97,21 @@ public sealed class BrowserSettings
             DnsProviderId = DnsProviderId,
             CustomDnsInput = CustomDnsInput,
             AdBlockEnabled = AdBlockEnabled,
+            BlockInPagePushAndPopups = BlockInPagePushAndPopups,
             CosmeticAdBlockEnabled = CosmeticAdBlockEnabled,
             AutoUpdateFilterLists = AutoUpdateFilterLists,
             LastFilterUpdateUtc = LastFilterUpdateUtc,
             AdBlockAllowlist = [.. AdBlockAllowlist],
             EcoModeEnabled = EcoModeEnabled,
+            DeepUnloadEnabled = DeepUnloadEnabled,
             TabSleepTimeoutSeconds = TabSleepTimeoutSeconds,
             DownloadDirectory = DownloadDirectory,
             PromptDownloadLocation = PromptDownloadLocation,
             ThemeId = ThemeId,
-            RestoreSessionTabs = RestoreSessionTabs
+            EnableStartupAnimation = EnableStartupAnimation,
+            StartIncognitoByDefault = StartIncognitoByDefault,
+            RestoreSessionTabs = RestoreSessionTabs,
+            Favorites = Favorites is null ? null : [.. Favorites]
         };
     }
 }

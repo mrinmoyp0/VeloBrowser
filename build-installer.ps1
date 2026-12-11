@@ -26,7 +26,22 @@ function Build-Package {
     $scFlag = if ($SelfContained) { "true" } else { "false" }
     Write-Host "Publishing VeloBrowser (win-x64, self-contained=$scFlag)..."
     dotnet publish $browserProj -c Release -r win-x64 --self-contained $scFlag -o $publishTemp --disable-build-servers --verbosity minimal
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE." }
+    if ($LASTEXITCODE -ne 0) {
+        $localCache = Join-Path $env:USERPROFILE ".nuget\packages"
+        $rtPackDir = Join-Path $localCache "microsoft.windowsdesktop.app.runtime.win-x64"
+        $cachedVer = if (Test-Path $rtPackDir) {
+            Get-ChildItem $rtPackDir -Directory | Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty Name
+        } else { $null }
+
+        if ($cachedVer) {
+            Write-Host "Online restore unavailable; retrying publish from local cache (runtime $cachedVer)..."
+            dotnet publish $browserProj -c Release -r win-x64 --self-contained $scFlag -o $publishTemp --disable-build-servers --source $localCache "-p:OfflineCachedRuntimeVersion=$cachedVer" --verbosity minimal
+        }
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet publish failed with exit code $LASTEXITCODE."
+        }
+    }
 
     Get-ChildItem $publishTemp -Recurse -Filter "*.pdb" | Remove-Item -Force -ErrorAction SilentlyContinue
 
@@ -39,7 +54,11 @@ function Build-Package {
 
     Write-Host "Building $OutputName..."
     dotnet build $installerProj -c Release -o $buildOut --no-incremental --disable-build-servers -p:PayloadZipPath="$payloadZip" --verbosity minimal
-    if ($LASTEXITCODE -ne 0) { throw "dotnet build installer failed with exit code $LASTEXITCODE." }
+    if ($LASTEXITCODE -ne 0) {
+        $localCache = Join-Path $env:USERPROFILE ".nuget\packages"
+        dotnet build $installerProj -c Release -o $buildOut --no-incremental --disable-build-servers --source $localCache -p:PayloadZipPath="$payloadZip" --verbosity minimal
+        if ($LASTEXITCODE -ne 0) { throw "dotnet build installer failed with exit code $LASTEXITCODE." }
+    }
 
     $builtExe = Join-Path $buildOut "VeloBrowserSetup.exe"
     $finalExe = Join-Path $installerOut $OutputName
