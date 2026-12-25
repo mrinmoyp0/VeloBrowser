@@ -31,14 +31,14 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- TOP CHROME: EDITORIAL STUDIO GRADIENT HEADER + TAB STRIP + OMNIBOX -->
+        <!-- Top Chrome: Tab Strip & Omnibox -->
         <Border x:Name="TopChromeBorder"
                 Grid.Row="0"
                 Background="{DynamicResource StudioHeaderBrush}"
                 BorderBrush="{DynamicResource StudioBorderBrush}"
                 BorderThickness="0,0,0,1">
             <StackPanel>
-                <!-- TAB BAR ROW -->
+                <!-- Tab bar row -->
                 <Grid Height="42" Margin="10,4,6,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -47,7 +47,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Bracketed Studio Brand / Incognito Indicator -->
+                    <!-- Brand / Incognito badge -->
                     <Border Grid.Column="0"
                             x:Name="BrandBadge"
                             Background="{DynamicResource StudioCardBrush}"
@@ -72,7 +72,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Scrollable Sharp-Edged Editorial Tabs Strip -->
+                    <!-- Tab strip -->
                     <ScrollViewer Grid.Column="1"
                                   HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Disabled"
@@ -212,7 +212,7 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- TOOLBAR & OMNIBOX ROW -->
+                <!-- Toolbar & Omnibox row -->
                 <Grid Margin="10,4,10,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -220,7 +220,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Navigation Buttons -->
+                    <!-- Navigation buttons -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,8,0">
                         <Button x:Name="BackButton" Style="{StaticResource ChromeIconButton}" Content="←" Width="32" Height="34" ToolTip="Back (Alt+Left)" Click="BackButton_Click"/>
                         <Button x:Name="ForwardButton" Style="{StaticResource ChromeIconButton}" Content="→" Width="32" Height="34" Margin="4,0,0,0" ToolTip="Forward (Alt+Right)" Click="ForwardButton_Click"/>
@@ -228,7 +228,7 @@
                         <Button Style="{StaticResource ChromeIconButton}" Content="⌂" Width="32" Height="34" Margin="4,0,0,0" ToolTip="Home / Start Page" Click="HomeButton_Click"/>
                     </StackPanel>
 
-                    <!-- Architectural Omnibox -->
+                    <!-- Address bar -->
                     <Border Grid.Column="1"
                             Background="{DynamicResource StudioOmniboxBrush}"
                             BorderBrush="{DynamicResource StudioBorderBrush}"
@@ -359,7 +359,7 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- Thin Gradient Loading Progress Strip -->
+                <!-- Loading progress bar -->
                 <ProgressBar x:Name="LoadProgressBar"
                              Height="2"
                              IsIndeterminate="True"
@@ -368,7 +368,7 @@
                              BorderThickness="0"
                              Visibility="Collapsed"/>
 
-                <!-- Non-intrusive Blocked Redirect / Popup Notice Strip -->
+                <!-- Blocked redirect / popup notice bar -->
                 <Border x:Name="RedirectNoticeBar"
                         Visibility="Collapsed"
                         Background="{DynamicResource StudioCardBrush}"
@@ -402,17 +402,17 @@
             </StackPanel>
         </Border>
 
-        <!-- BODY: WEBVIEW HOST + STUDIO SETTINGS WORKSPACE + DOWNLOADS DRAWER -->
+        <!-- Main content: WebView2 host, Settings overlay, Downloads drawer -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition x:Name="SidePanelColumn" Width="0"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Active & Background WebView2 Controls -->
+            <!-- WebView2 host -->
             <Grid x:Name="WebViewHostGrid" Grid.Column="0" Background="{DynamicResource StudioSurfaceBrush}"/>
 
-            <!-- FULL STUDIO SETTINGS WORKSPACE (Consistent Editorial Gradient Design, Zero Clutter!) -->
+            <!-- Settings overlay -->
             <Border x:Name="StudioSettingsOverlay"
                     Grid.Column="0"
                     Visibility="Collapsed"
@@ -426,7 +426,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Editorial Header -->
+                    <!-- Header -->
                     <Border Grid.Row="0" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,14" Margin="0,0,0,20">
                         <DockPanel>
                             <Button Style="{StaticResource PrimaryGradientButton}"
@@ -446,7 +446,7 @@
                         </DockPanel>
                     </Border>
 
-                    <!-- Two-Column Spacious Workspace -->
+                    <!-- Two-column settings layout -->
                     <Grid Grid.Row="1">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="230"/>
@@ -454,7 +454,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- Left Editorial Category Rail -->
+                        <!-- Category navigation -->
                         <StackPanel Grid.Column="0">
                             <RadioButton x:Name="NavAppearanceBtn" Style="{StaticResource StudioNavRadio}" Content="[ 01 / APPEARANCE &amp; HOME ]" GroupName="SettingsCat" IsChecked="True" Checked="SettingsNav_Checked"/>
                             <RadioButton x:Name="NavSearchBtn" Style="{StaticResource StudioNavRadio}" Content="[ 02 / SEARCH &amp; LINKS ]" GroupName="SettingsCat" Checked="SettingsNav_Checked"/>
@@ -464,7 +464,7 @@
                             <RadioButton x:Name="NavDownloadsBtn" Style="{StaticResource StudioNavRadio}" Content="[ 06 / DOWNLOADS ]" GroupName="SettingsCat" Checked="SettingsNav_Checked"/>
                         </StackPanel>
 
-                        <!-- Right Spacious Content Area -->
+                        <!-- Settings sections -->
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <Grid x:Name="SettingsSectionHost" MaxWidth="760" HorizontalAlignment="Left" Width="760">
                                 <Grid.RenderTransform>
@@ -693,7 +693,7 @@
                 </Grid>
             </Border>
 
-            <!-- DOCKED RIGHT DRAWER: DOWNLOADS ONLY (Zero Airspace Clipping!) -->
+            <!-- Downloads drawer -->
             <Border x:Name="SideDrawerBorder"
                     Grid.Column="1"
                     Background="{DynamicResource StudioDrawerBrush}"
@@ -760,7 +760,7 @@
             </Border>
         </Grid>
 
-        <!-- FLOATING WPF POPUPS (Own HWND — never clipped by WebView2!) -->
+        <!-- Toolbar popups -->
         <Popup x:Name="SearchEnginePopup"
                PlacementTarget="{Binding ElementName=SearchEngineButton}"
                Placement="Bottom"

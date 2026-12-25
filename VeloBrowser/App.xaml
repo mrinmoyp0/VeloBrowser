@@ -4,7 +4,7 @@
     <Application.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
-        <!-- Default Studio Bone Gradient Resources (overridden dynamically per theme/incognito) -->
+        <!-- Default theme brushes (updated dynamically per theme / incognito) -->
         <LinearGradientBrush x:Key="StudioHeaderBrush" StartPoint="0,0" EndPoint="1,0.35">
             <GradientStop Color="#F4F3EE" Offset="0"/>
             <GradientStop Color="#EFECE3" Offset="0.55"/>
@@ -36,7 +36,7 @@
             <Setter Property="Background" Value="Transparent"/>
         </Style>
 
-        <!-- Sharp Swiss Editorial Action Button -->
+        <!-- Toolbar icon button -->
         <Style x:Key="ChromeIconButton" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource StudioButtonBgBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}"/>
