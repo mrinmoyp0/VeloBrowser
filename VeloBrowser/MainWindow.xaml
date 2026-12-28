@@ -476,7 +476,7 @@
                                     <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20" Margin="0,0,0,14">
                                         <StackPanel>
                                             <TextBlock Text="[ GRADIENT THEME &amp; MOTION ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,12"/>
-                                            <TextBlock Text="Select Editorial Gradient Theme:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="12" Margin="0,0,0,6"/>
+                                            <TextBlock Text="Theme:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="12" Margin="0,0,0,6"/>
                                             <ComboBox x:Name="ThemeCombo" Style="{StaticResource StudioComboBox}" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="ThemeCombo_SelectionChanged" Margin="0,0,0,14"/>
                                             <CheckBox x:Name="StartupAnimationCheckBox" Content="Enable startup &amp; Home Page wordmark fade-in animations" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
                                             <CheckBox x:Name="RestoreTabsCheckBox" Content="Restore previous normal tabs on startup" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
@@ -552,8 +552,8 @@
                                 <StackPanel x:Name="SecShield" Visibility="Collapsed">
                                     <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20" Margin="0,0,0,14">
                                         <StackPanel>
-                                            <TextBlock Text="[ STEALTH AD, POPUP &amp; IN-PAGE PUSH SHIELD ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,12"/>
-                                            <CheckBox x:Name="AdBlockEnabledCheckBox" Content="Enable Network Ad &amp; Tracker Blocking (200 OK stealth surrogates)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <TextBlock Text="[ AD, POPUP &amp; IN-PAGE PUSH SHIELD ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,12"/>
+                                            <CheckBox x:Name="AdBlockEnabledCheckBox" Content="Enable network ad and tracker blocking" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
                                             <CheckBox x:Name="BlockIppPopupsCheckBox" Content="Block Popups, Popunders, Fake Links &amp; Shadow-DOM In-Page Push ads" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
                                             <CheckBox x:Name="CosmeticAdBlockCheckBox" Content="Hide ad containers &amp; anti-adblock overlays cleanly" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
                                             <CheckBox x:Name="AutoUpdateFiltersCheckBox" Content="Auto-sync community blocklists weekly (HaGeZi + Peter Lowe + AdGuard)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,12" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
@@ -642,10 +642,10 @@
                                 <StackPanel x:Name="SecEco" Visibility="Collapsed">
                                     <Border Background="{DynamicResource StudioCardBrush}" BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="20">
                                         <StackPanel>
-                                            <TextBlock Text="[ LOW-RESOURCE ECO ENGINE ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+                                            <TextBlock Text="[ ECO &amp; MEMORY ]" Foreground="{DynamicResource StudioAccentBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
                                             <TextBlock x:Name="RamDetailText" Text="Measuring live memory..." Foreground="{DynamicResource StudioTextBrush}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"/>
                                             <CheckBox x:Name="EcoModeCheckBox" Content="Enable Eco Mode (automatically sleep inactive background tabs)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,8" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
-                                            <CheckBox x:Name="DeepUnloadCheckBox" Content="Enable Tier-2 Deep-Unload (release background renderer processes to 0 MB)" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,12" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
+                                            <CheckBox x:Name="DeepUnloadCheckBox" Content="Unload long-idle background tabs to free renderer memory" Foreground="{DynamicResource StudioTextBrush}" Margin="0,0,0,12" Checked="SettingsInstantChanged" Unchecked="SettingsInstantChanged"/>
 
                                             <TextBlock Text="Sleep inactive tabs after:" Foreground="{DynamicResource StudioMutedTextBrush}" FontSize="11.5" Margin="0,0,0,4"/>
                                             <ComboBox x:Name="SleepTimeoutCombo" Style="{StaticResource StudioComboBox}" SelectionChanged="SleepTimeoutCombo_SelectionChanged" MaxWidth="300" HorizontalAlignment="Left" Margin="0,0,0,14">

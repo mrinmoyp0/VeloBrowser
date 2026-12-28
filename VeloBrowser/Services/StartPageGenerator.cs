@@ -23,8 +23,8 @@ public static class StartPageGenerator
         var heading = isIncognito ? "PRIVATE" : "VELOBROWSER";
         var topLeftLabel = isIncognito ? "[ INCOGNITO STUDIO ]" : "[ VELO STUDIO ]";
         var blurbText = isIncognito
-            ? "Private incognito session active on Windows. Local history, cookies, and form cache stay in memory and vanish when closed."
-            : "A lightweight native Windows browser engineered for speed and low memory. Built-in tracker blocking, custom DoH DNS, and instant tab sleep.";
+            ? "Private incognito session. History, cookies, and form cache stay in memory and clear when closed."
+            : "A fast, lightweight Windows browser with built-in ad blocking, custom DoH DNS, and automatic tab sleep.";
 
         var bgGradient = theme.IsDark
             ? $"radial-gradient(circle at 85% 20%, rgba(242, 78, 30, 0.24), transparent 46%), radial-gradient(circle at 18% 82%, rgba(29, 158, 74, 0.14), transparent 48%), linear-gradient(135deg, {theme.SurfaceHex} 0%, {theme.AccentMidHex} 52%, {theme.AccentEndHex} 100%)"
